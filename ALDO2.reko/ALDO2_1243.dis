@@ -1,0 +1,2402 @@
+void fn1243_0000(word16 cx, word16 dx, word16 bx, selector es)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// MayUse:  bx:[0..15] cs:[0..15] cx:[0..15] dx:[0..15] es:[0..15]
+// LiveOut:
+// Trashed:
+// Preserved:
+// Terminates process
+fn1243_0000_exit:
+fn1243_0000_entry:
+l1243_0000:
+	branch Mem0[es:0x80<16>:byte] == 0<8> l1243_001F
+l1243_000D:
+	byte al_11 = Mem0[es:0x82<16>:byte]
+	branch al_11 >u 0x37<8> l1243_001F
+l1243_0015:
+	branch al_11 <u 0x31<8> l1243_001F
+l1243_0019:
+	Mem19[1243:12E1:byte] = al_11 & 0xF<8>
+l1243_001F:
+	fn1243_008E(0xA000<16>, 0x810<16>)
+	selector es_21 = 0xA000<16>
+l1243_0028:
+	es_21 = fn1243_0130(cx, dx, es_21, 0x810<16>)
+	dx = fn1243_04A1(bx, es_21, 0x810<16>)
+	cx = fn1243_0E85(0x810<16>, out bx)
+	branch (Mem53[0810:002E:byte] & 1<8>) == 0<8> l1243_0028
+l1243_0038:
+	branch Mem53[0810:0015:byte] != 1<8> l1243_004F
+l1243_003F:
+	branch Mem53[0810:002F:byte] + 1<8> != Mem53[0810:3820:byte] l1243_004F
+l1243_004F:
+	branch Mem53[0810:0017:word16] == 0<16> l1243_0067
+l1243_0056:
+	fn1243_1333(0810:9ADA, es_21)
+l1243_004A:
+	fn1243_167F(cx, bx, es_21, 0x810<16>)
+l1243_005E:
+	word16 cx_116 = Mem53[0810:0017:word16]
+l1243_0062:
+	fn1243_141E()
+	cx_116 = cx_116 - 1<16>
+	branch cx_116 != 0<16> l1243_0062
+l1243_0067:
+	msdos_set_interrupt_vector(9<8>, Mem132[0810:0034:segptr32])
+	branch Mem132[0810:0017:word16] == 0<16> l1243_0080
+l1243_007A:
+	msdos_flush_buffer_and_read_stdin(8<8>)
+l1243_0080:
+	bios_video_set_mode(Mem132[0810:001F:byte])
+	msdos_terminate(0<8>)
+
+
+void fn1243_008E(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+// MayUse:  cs:[0..15] ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di ds dx es si sp
+fn1243_008E_entry:
+l1243_008E:
+	byte ah_30
+	byte bh_31
+	Mem34[ds:0x1F<16>:byte] = bios_video_get_current_video_mode(out ah_30, out bh_31)
+	fn1243_0F1B()
+	Mem39[ds:0x2E<16>:byte] = 0<8>
+	Mem40[ds:0x2F<16>:byte] = 0xFF<8>
+	fn1243_15B1(es, ds)
+	msdos_character_input_without_echo()
+	fn1243_0F1B()
+	fn1243_166D(ds)
+	msdos_character_input_without_echo()
+	fn1243_0F1B()
+	Mem69[ds:1<16>:byte] = 0x96<8>
+	word32 es_bx_74 = msdos_get_interrupt_vector(9<8>)
+	Mem76[ds:0x34<16>:word16] = SLICE(es_bx_74, word16, 0)
+	Mem79[ds:0x36<16>:word16] = SLICE(es_bx_74, selector, 16)
+	msdos_set_interrupt_vector(9<8>, Mem83[ds:0x30<16>:segptr32])
+	Mem93[ds:0x494<16>:word16] = Mem83[1243:0F86:word16]
+	Mem96[ds:0x498<16>:word16] = Mem93[1243:0562:word16]
+	Mem99[ds:0x496<16>:word16] = Mem96[1243:03AE:word16]
+	Mem102[ds:0x4A0<16>:byte] = Mem99[1243:0561:byte]
+	Mem105[ds:0x4A1<16>:byte] = Mem102[1243:057B:byte]
+	Mem108[ds:0x4A2<16>:byte] = Mem105[1243:0595:byte]
+	Mem111[ds:0x49A<16>:word16] = Mem108[1243:036F:word16]
+	Mem114[ds:0x49C<16>:word16] = Mem111[1243:0386:word16]
+	Mem117[ds:0x49E<16>:word16] = Mem114[1243:141F:word16]
+	return
+fn1243_008E_exit:
+
+
+selector fn1243_0130(word16 cx, word16 dx, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+// MayUse:  cx:[0..15] ds:[0..15] dx:[0..15] es:[0..15]
+// LiveOut: es
+// Trashed: SCZO es Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_0130_entry:
+l1243_0130:
+	byte al_31 = Mem28[ds:1<16>:byte] - Mem28[ds:2<16>:byte]
+	branch al_31 >u 9<8> l1243_013F
+l1243_013D:
+	al_31 = 9<8>
+l1243_013F:
+	Mem38[ds:1<16>:byte] = al_31
+	Mem39[ds:0<16>:byte] = al_31
+	Mem40[ds:0x20<16>:byte] = 0<8>
+	Mem41[ds:0x2D<16>:byte] = 0<8>
+	Mem42[ds:0x29<16>:byte] = 2<8>
+	Mem43[ds:0x490<16>:word16] = 0<16>
+	fn1243_0F1B()
+	byte al_48 = Mem43[ds:0x2F<16>:byte]
+	byte al_49 = al_48 + 1<8>
+	branch al_48 + 1<8> != Mem43[ds:0x3820<16>:byte] l1243_0175
+l1243_0168:
+	fn1243_14C1(ds)
+	Mem60[ds:0x16<16>:byte] = Mem43[ds:0x16<16>:byte] + 1<8>
+	Mem62[ds:0x15<16>:byte] = Mem60[ds:0x15<16>:byte] + 1<8>
+	al_49 = 0<8>
+l1243_0175:
+	word16 si_106
+	Mem66[ds:0x2F<16>:byte] = al_49
+	word16 ax_70 = CONVERT(al_49 << 1<8>, byte, uint16)
+	word16 ax_72 = Mem66[ds:ax_70 + 0x3821<16>:word16]
+	word16 bx_102 = ax_70 + 0x3821<16>
+	branch Mem78[ds:ax_72:word16] == 0xFFFF<16> l1243_0190
+l1243_0190:
+	word16 ax_85 = Mem78[ds:ax_72 + 2<i16>:word16]
+	call SEQ(0x1243<16>, ax_85) (retsize: 2;)
+		uses: ax:ax_85,bx:ax_85,cx:cx,dx:dx
+		defs: bx:bx_102,cx:cx_100
+	si_106 = ax_72 + 4<i16>
+l1243_018C:
+	si_106 = ax_72
+l1243_0195:
+	bios_video_set_all_palette_registers(bx_102, cx, ds, si_106)
+	word16 si_136 = si_106 + 0x11<16>
+	word16 si_139 = si_136 + 1<i16>
+	word16 cx_144 = CONVERT(Mem126[ds:si_136:byte], byte, uint16)
+l1243_01AA:
+	word16 si_150 = si_139 + 1<i16>
+	word16 ax_155 = Mem146[ds:si_150:word16]
+	word16 bx_160 = Mem146[ds:si_150 + 2<i16>:word16]
+	word16 cx_166 = CONVERT(Mem146[ds:si_139:byte], byte, uint16)
+l1243_01BB:
+	fn1243_1345(ax_155, bx_160, 0x2E61<16>, es, ds)
+	bx_160 = bx_160 + 0x28<16>
+	cx_166 = cx_1180 - 1<16>
+	cx_1180 = cx_166
+	branch cx_1180 != 1<16> l1243_01BB
+l1243_01C5:
+	si_139 = si_150 + 4<i16>
+	cx_144 = cx_1179 - 1<16>
+	cx_1179 = cx_144
+	branch cx_1179 != 1<16> l1243_01AA
+l1243_01C9:
+	byte al_188 = Mem168[ds:si_150 + 4<i16>:byte]
+	Mem192[ds:0x88<16>:byte] = al_188
+	word16 si_189 = si_150 + 5<i16>
+	word16 di_194 = 0x89<16>
+	word16 cx_197 = CONVERT(al_188, byte, uint16)
+l1243_01D6:
+	word16 si_203 = si_189 + 1<i16>
+	word16 ax_206 = Mem199[ds:si_203:word16]
+	byte al_202 = Mem199[ds:si_189:byte]
+	Mem210[ds:di_194 + 0<16>:word16] = ax_206
+	word16 cx_214 = CONVERT(al_202, byte, uint16)
+	word16 di_211 = di_194 + 1<16>
+	Mem221[ds:di_211 + 0x8A<16>:word16] = ax_206 + (cx_214 *s 0xC<16> + 3<16>)
+	word16 ax_226 = Mem221[ds:si_203 + 2<i16>:word16]
+	Mem230[ds:di_211 + 0x8C<16>:word16] = ax_226 + 5<16>
+	Mem235[ds:di_211 + 0x8E<16>:word16] = ax_226 + 0x13<16>
+	word16 dx_208 = ax_206
+	word16 cx_224 = cx_214
+	di_194 = di_211 + 7<16>
+l1243_020F:
+	fn1243_1345(dx_208, ax_226, 0x2E85<16>, es, ds)
+	dx_208 = dx_208 + 0xC<16>
+	cx_224 = cx_1182 - 1<16>
+	cx_1182 = cx_224
+	branch cx_1182 != 1<16> l1243_020F
+l1243_0219:
+	si_189 = si_203 + 4<i16>
+	cx_197 = cx_1181 - 1<16>
+	cx_1181 = cx_197
+	branch cx_1181 != 1<16> l1243_01D6
+l1243_021D:
+	byte al_266 = Mem246[ds:si_203 + 4<i16>:byte]
+	Mem270[ds:0x2BB<16>:byte] = al_266
+	word16 si_267 = si_203 + 5<i16>
+	word16 di_272 = 0x2BC<16>
+	word16 cx_275 = CONVERT(al_266, byte, uint16)
+l1243_022A:
+	word16 si_281 = si_267 + 2<i16>
+	word16 ax_280 = Mem277[ds:si_267:word16]
+	word16 ax_283 = Mem277[ds:si_281:word16]
+	fn1243_1345(ax_280, ax_283, 0x26B0<16>, es, ds)
+	Mem297[ds:di_272 + 0<16>:word16] = ax_280
+	word16 di_298 = di_272 + 1<16>
+	Mem301[ds:di_298 + 0x2BD<16>:word16] = ax_280 + 0x14<16>
+	Mem304[ds:di_298 + 0x2BF<16>:word16] = ax_283
+	Mem309[ds:di_298 + 0x2C1<16>:word16] = ax_283 + 0x18<16>
+	si_267 = si_281 + 2<i16>
+	di_272 = di_298 + 7<16>
+	cx_275 = cx_1183 - 1<16>
+	cx_1183 = cx_275
+	branch cx_1183 != 1<16> l1243_022A
+l1243_025B:
+	byte al_316 = Mem309[ds:si_281 + 2<i16>:byte]
+	Mem320[ds:0x30C<16>:byte] = al_316
+	word16 si_317 = si_281 + 3<i16>
+	word16 di_322 = 0x30D<16>
+	word16 cx_325 = CONVERT(al_316, byte, uint16)
+l1243_0268:
+	word16 si_331 = si_1185 + 2<i16>
+	word16 ax_330 = Mem327[ds:si_1185:word16]
+	word16 ax_333 = Mem327[ds:si_331:word16]
+	fn1243_1345(ax_330, ax_333, 0x279D<16>, es, ds)
+	Mem347[ds:di_322 + 0<16>:word16] = ax_330
+	word16 di_348 = di_322 + 1<16>
+	Mem350[ds:di_348 + 0x30E<16>:word16] = ax_333
+	si_317 = si_331 + 2<i16>
+	di_322 = di_348 + 3<16>
+	cx_325 = cx_1184 - 1<16>
+	cx_1184 = cx_325
+	si_1185 = si_317
+	branch cx_1184 != 1<16> l1243_0268
+l1243_0287:
+	byte al_357 = Mem350[ds:0x30C<16>:byte]
+	branch al_357 == 0x40<8> l1243_02A8
+l1243_028E:
+	word16 ax_370 = CONVERT(al_357, byte, uint16)
+	word16 cx_372 = 0x100<16> - (ax_370 << 2<16>)
+	word16 si_373 = 0x30D<16>
+	word16 di_378 = (ax_370 << 2<16>) + 0x30D<16>
+l1243_02A4:
+	branch cx_372 == 0<16> l1243_02A6
+l1243_02A6:
+l1243_02A8:
+	word16 si_390 = si_1185 + 4<i16>
+	byte al_392 = Mem391[ds:si_390:byte]
+	Mem396[ds:0x40D<16>:byte] = al_392
+	word16 si_393 = si_390 + 1<i16>
+	word16 di_398 = 0x40E<16>
+	word16 cx_401 = CONVERT(al_392, byte, uint16)
+l1243_02B5:
+	word16 si_407 = si_393 + 2<i16>
+	word16 ax_406 = Mem403[ds:si_393:word16]
+	word16 ax_409 = Mem403[ds:si_407:word16]
+	fn1243_1345(ax_406, ax_409, 0x27D6<16>, es, ds)
+	Mem423[ds:di_398 + 0<16>:word16] = ax_406
+	word16 di_424 = di_398 + 1<16>
+	Mem427[ds:di_424 + 0x40F<16>:word16] = ax_406 + 0x14<16>
+	Mem430[ds:di_424 + 0x411<16>:word16] = ax_409
+	Mem435[ds:di_424 + 0x413<16>:word16] = ax_409 + 0x18<16>
+	si_393 = si_407 + 2<i16>
+	di_398 = di_424 + 7<16>
+	cx_401 = cx_1186 - 1<16>
+	cx_1186 = cx_401
+	branch cx_1186 != 1<16> l1243_02B5
+l1243_02E6:
+	byte ch_443
+	byte dh_444
+	byte dl_445
+	msdos_get_system_time(out ch_443, out dh_444, out dl_445)
+	Mem448[ds:0x1B<16>:word16] = SEQ(dh_444, dl_445)
+	byte al_449 = Mem448[ds:si_407 + 2<i16>:byte]
+	Mem453[ds:0x26A<16>:byte] = al_449
+	word16 si_450 = si_407 + 3<i16>
+	word16 di_455 = 0x26B<16>
+	word16 cx_458 = CONVERT(al_449, byte, uint16)
+l1243_02FB:
+	word16 si_492
+	word16 si_464 = si_450 + 2<i16>
+	word16 dx_474 = Mem472[ds:0x1B<16>:word16]
+	word16 ax_463 = Mem460[ds:si_450:word16]
+	word16 ax_466 = Mem460[ds:si_464:word16]
+	word16 dx_476 = __ror<word16,byte>(dx_474, 1<8>)
+	word16 ax_479 = __rcl<word16,byte,bool>(0<16>, 1<8>, (dx_474 & 2<16>) != 0<16>)
+	word16 dx_481 = __ror<word16,byte>(dx_476, 1<8>)
+	word16 ax_484 = __rcl<word16,byte,bool>(ax_479, 1<8>, (dx_476 & 2<16>) != 0<16>)
+	Mem485[ds:0x1B<16>:word16] = dx_481
+	byte ah_888 = SLICE(ax_484, byte, 8)
+	branch ax_484 != 0<16> l1243_0321
+l1243_0321:
+	branch ax_484 != 1<16> l1243_032C
+l1243_032C:
+	branch ax_484 != 2<16> l1243_0337
+l1243_0337:
+	si_492 = 0x2D53<16>
+l1243_0331:
+	si_492 = 0x2DF4<16>
+l1243_0326:
+	si_492 = 0x2D1A<16>
+l1243_031B:
+	si_492 = 0x2CE1<16>
+l1243_033B:
+	fn1243_1345(ax_463, ax_466, si_492, es, ds)
+	Mem514[ds:di_455 + 0<16>:word16] = ax_463
+	word16 di_515 = di_455 + 1<16>
+	Mem518[ds:di_515 + 0x26C<16>:word16] = ax_463 + 0x18<16>
+	Mem521[ds:di_515 + 0x26E<16>:word16] = ax_466
+	Mem526[ds:di_515 + 0x270<16>:word16] = ax_466 + 0x18<16>
+	si_450 = si_464 + 2<i16>
+	di_455 = di_515 + 7<16>
+	cx_458 = cx_1187 - 1<16>
+	cx_1187 = cx_458
+	branch cx_1187 != 1<16> l1243_02FB
+l1243_0361:
+	byte al_533 = Mem526[ds:si_464 + 2<i16>:byte]
+	word16 si_534 = si_464 + 3<i16>
+	branch al_533 == 0<8> l1243_0395
+l1243_0366:
+	word16 cx_541 = CONVERT(al_533, byte, uint16)
+l1243_036A:
+	word16 ax_546 = Mem543[ds:si_534:word16]
+	word16 si_547 = si_534 + 2<i16>
+l1243_0373:
+	Mem553[ds:0x1D<16>:word16] = Mem549[1243:1386:word16]
+	Mem555[1243:1386:word16] = 0x3EB<16>
+	fn1243_1333(SEQ(ds, ax_546), es)
+l1243_038A:
+	word16 ax_566 = Mem557[ds:0x1D<16>:word16]
+	Mem567[1243:1386:word16] = ax_566
+	ah_888 = SLICE(ax_566, byte, 8) (alias)
+	si_534 = si_547
+	cx_541 = cx_1188 - 1<16>
+	cx_1188 = cx_541
+	branch cx_1188 != 1<16> l1243_036A
+l1243_0395:
+	byte al_576 = Mem575[ds:si_534:byte]
+	word16 si_577 = si_534 + 1<i16>
+	branch al_576 == 0<8> l1243_03BF
+l1243_039A:
+	word16 cx_584 = CONVERT(al_576, byte, uint16)
+l1243_039E:
+	word16 si_590 = si_577 + 2<i16>
+	word16 ax_592 = Mem586[ds:si_590:word16]
+	fn1243_1345(Mem586[ds:si_577:word16], ax_592, 0x2C19<16>, es, ds)
+	ah_888 = SLICE(ax_592, byte, 8) (alias)
+	si_577 = si_590 + 2<i16>
+l1243_03BC:
+	cx_584 = cx_1189 - 1<16>
+	cx_1189 = cx_584
+	branch cx_1189 != 1<16> l1243_039E
+l1243_03BF:
+	byte al_611 = Mem610[ds:si_577:byte]
+	Mem613[ds:0x179<16>:byte] = al_611
+	word16 si_612 = si_577 + 1<i16>
+	branch al_611 == 0<8> l1243_0414
+l1243_03C7:
+	word16 di_619 = 0x17A<16>
+	word16 cx_622 = CONVERT(al_611, byte, uint16)
+l1243_03D0:
+	word16 si_628 = si_612 + 1<i16>
+	byte al_627 = Mem624[ds:si_612:byte]
+	word16 ax_631 = Mem624[ds:si_628:word16]
+	Mem636[ds:di_619 + 0<16>:word16] = ax_631 + 3<16>
+	word16 di_637 = di_619 + 1<16>
+	Mem640[ds:di_637 + 0x17B<16>:word16] = ax_631 + 8<16>
+	word16 ax_643 = Mem640[ds:si_628 + 2<i16>:word16]
+	Mem646[ds:di_637 + 0x17D<16>:word16] = ax_643
+	word16 cx_650 = CONVERT(al_627, byte, uint16)
+	word16 ax_653 = ax_643 + cx_650 *s 0x20<16>
+	Mem655[ds:di_637 + 0x17F<16>:word16] = ax_653
+	word16 bx_645 = ax_643
+	ah_888 = SLICE(ax_653, byte, 8) (alias)
+	di_619 = di_637 + 7<16>
+	word16 cx_659 = cx_650
+l1243_0406:
+	fn1243_1345(ax_631, bx_645, 0x2C40<16>, es, ds)
+	bx_645 = bx_645 + 0x20<16>
+	cx_659 = cx_1191 - 1<16>
+	cx_1191 = cx_659
+	branch cx_1191 != 1<16> l1243_0406
+l1243_0410:
+	si_612 = si_628 + 4<i16>
+	cx_622 = cx_1190 - 1<16>
+	cx_1190 = cx_622
+	branch cx_1190 != 1<16> l1243_03D0
+l1243_0414:
+	byte al_691 = Mem690[ds:si_612:byte]
+	word16 si_692 = si_612 + 1<i16>
+	branch al_691 == 0<8> l1243_043E
+l1243_0419:
+	word16 cx_699 = CONVERT(al_691, byte, uint16)
+l1243_041D:
+	word16 si_705 = si_692 + 1<i16>
+	word16 ax_710 = Mem709[ds:si_705:word16]
+	word16 ax_716 = Mem709[ds:si_705 + 4<i16>:word16]
+	word16 ax_708 = SEQ(ah_888, Mem701[ds:si_692:byte])
+	word16 cx_712 = ax_710
+	word16 ax_713 = Mem709[ds:si_705 + 2<i16>:word16]
+	si_692 = si_705 + 6<i16>
+	word16 bx_718 = ax_716
+l1243_042C:
+	fn1243_13AD(ax_708, ax_713, bx_718, es)
+	bx_718 = bx_718 + 1<16>
+	cx_712 = cx_712 - 1<16>
+	branch cx_712 != 0<16> l1243_042C
+l1243_0432:
+	word16 bx_740 = ax_716
+	word16 cx_742 = ax_710
+l1243_0435:
+	fn1243_13AD(ax_708, ax_713 + 1<16>, bx_740, es)
+	bx_740 = bx_740 + 1<16>
+	cx_742 = cx_742 - 1<16>
+	branch cx_742 != 0<16> l1243_0435
+l1243_043B:
+	cx_699 = cx_1192 - 1<16>
+	cx_1192 = cx_699
+	branch cx_1192 != 1<16> l1243_041D
+l1243_043E:
+	Mem773[ds:0x21<16>:word16] = Mem770[ds:si_692:word16]
+	word16 ax_774 = Mem773[ds:si_692 + 2<i16>:word16]
+	Mem776[ds:0x23<16>:word16] = ax_774
+	Mem778[ds:0x25<16>:byte] = 4<8>
+	fn1243_14F0(SEQ(ds, 7<16>), Mem778[ds:0<16>:byte])
+	fn1243_13E8(SEQ(ds, 0xD<16>), Mem778[ds:0x13<16>:word16])
+	branch Mem778[ds:0xD<16>:byte] != 0x30<8> l1243_0480
+l1243_0466:
+	Mem799[ds:0xD<16>:byte] = 0x20<8>
+	branch Mem799[ds:0xE<16>:byte] != 0x30<8> l1243_0480
+l1243_0471:
+	Mem803[ds:0xE<16>:byte] = 0x20<8>
+	branch Mem803[ds:0xF<16>:byte] != 0x30<8> l1243_0480
+l1243_047C:
+	Mem807[ds:0xF<16>:byte] = 0x20<8>
+l1243_0480:
+	msdos_display_string(SEQ(ds, 7<16>))
+	word16 bx_816 = 0x64<16>
+	word16 cx_829 = CONVERT(Mem812[ds:0x16<16>:byte], byte, uint16)
+l1243_0497:
+	bx_816 = bx_816 + 0x18<16>
+	fn1243_1345(1<16>, bx_816, 0x37D0<16>, es, ds)
+	cx_829 = cx_829 - 1<16>
+	branch cx_829 != 0<16> l1243_0497
+l1243_049F:
+	return es
+fn1243_0130_exit:
+l1243_02A4_1:
+	Mem863[ds:di_378:byte] = Mem383[ds:si_373:byte]
+	si_373 = si_373 + 1<i16>
+	di_378 = di_378 + 1<i16>
+	cx_372 = cx_372 - 1<16>
+
+
+word16 fn1243_04A1(word16 bx, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+// MayUse:  bx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut: dx
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: di es si sp
+fn1243_04A1_entry:
+l1243_04A1:
+	branch Mem5[ds:0x3A<16>:byte] != 1<8> l1243_04AB
+l1243_04A8:
+	fn1243_150E(ds)
+l1243_04AB:
+	Mem11[ds:0x20<16>:byte] = Mem5[ds:0x20<16>:byte] ^ 1<8>
+	branch (Mem11[ds:0x20<16>:byte] & 1<8>) == 0<8> l1243_04BA
+l1243_04BA:
+	byte ch_17
+	byte dh_18
+	byte dl_19
+	byte cl_20 = msdos_get_system_time(out ch_17, out dh_18, out dl_19)
+	Mem22[ds:0x19<16>:word16] = SEQ(ch_17, cl_20)
+	Mem25[ds:0x1B<16>:word16] = SEQ(dh_18, dl_19)
+	branch dh_18 == Mem22[ds:0x1C<16>:byte] l1243_04F3
+l1243_04CC:
+	byte al_27 = Mem25[ds:0<16>:byte]
+	Mem30[ds:0<16>:byte] = al_27 - 1<8>
+	branch al_27 != 1<8> l1243_04E6
+l1243_04D9:
+	Mem33[ds:0x2D<16>:byte] = 1<8>
+	Mem35[ds:0x2F<16>:byte] = Mem33[ds:0x2F<16>:byte] - 1<8>
+	Mem37[ds:0x16<16>:byte] = Mem35[ds:0x16<16>:byte] - 1<8>
+l1243_04E6:
+	fn1243_14F0(SEQ(ds, 3<16>), al_27 - 1<8>)
+	msdos_display_string(SEQ(ds, 3<16>))
+	bx = 3<16>
+l1243_04F3:
+	Mem55[ds:0x28<16>:byte] = Mem52[ds:0x28<16>:byte] + 1<8>
+	byte al_56 = Mem55[ds:0x25<16>:byte]
+	Mem57[ds:0x26<16>:byte] = al_56
+	branch (al_56 & 4<8>) == 0<8> l1243_0509
+l1243_0509:
+	branch (al_56 & 8<8>) == 0<8> l1243_0515
+l1243_0515:
+	branch (al_56 & 0x20<8>) == 0<8> l1243_052D
+l1243_052D:
+	branch (al_56 & 0x10<8>) == 0<8> l1243_0537
+l1243_0531:
+	fn1243_0814(ds)
+	bx = fn1243_0A1F(ds)
+l1243_0519:
+	fn1243_07C6(es, ds)
+	branch Mem57[ds:0x39<16>:byte] >u 3<8> l1243_0528
+l1243_0528:
+	bx = fn1243_0A1A()
+l1243_0523:
+	bx = fn1243_0A09(ds)
+l1243_052B:
+l1243_050D:
+	fn1243_06FC(es, ds)
+	bx = fn1243_0A09(ds)
+l1243_0501:
+	fn1243_0623(es, ds)
+	bx = fn1243_08DA(ds)
+l1243_0537:
+	branch (Mem57[ds:0x25<16>:byte] & 0xC<8>) == 0<8> l1243_05BD
+l1243_053E:
+	branch Mem57[ds:0x21<16>:word16] > 0<16> l1243_054D
+l1243_054D:
+	branch Mem57[ds:0x21<16>:word16] != 0x264<16> l1243_055B
+l1243_0555:
+	Mem136[ds:0x21<16>:word16] = 0x262<16>
+l1243_0545:
+	Mem137[ds:0x21<16>:word16] = 2<16>
+l1243_055B:
+	word16 dx_140 = Mem139[ds:0x23<16>:word16]
+l1243_0575:
+	word16 cx_143 = Mem139[ds:0x21<16>:word16]
+	branch (SLICE(fn1243_1281(cx_143 + 0x16<16>, dx_140 + 0x19<16>, es), byte, 0) & 3<8>) == 1<8> l1243_05AB
+l1243_0585:
+	branch (SLICE(fn1243_1281(cx_143 + 0x17<16>, dx_140 + 0x19<16>, es), byte, 0) & 3<8>) == 1<8> l1243_05AB
+l1243_05AB:
+	Mem172[ds:0x21<16>:word16] = Mem139[ds:0x21<16>:word16] - 1<16>
+	Mem174[ds:0x21<16>:word16] = Mem172[ds:0x21<16>:word16] - 1<16>
+l1243_058F:
+	word16 cx_176 = Mem139[ds:0x21<16>:word16]
+	branch (SLICE(fn1243_1281(cx_176 + 8<16>, dx_140 + 0x19<16>, es), byte, 0) & 3<8>) == 1<8> l1243_05B5
+l1243_059F:
+	branch (SLICE(fn1243_1281(cx_176 + 7<16>, dx_140 + 0x19<16>, es), byte, 0) & 3<8>) == 1<8> l1243_05B5
+l1243_05B5:
+	Mem202[ds:0x21<16>:word16] = Mem139[ds:0x21<16>:word16] + 1<16>
+	Mem204[ds:0x21<16>:word16] = Mem202[ds:0x21<16>:word16] + 1<16>
+l1243_05A9:
+l1243_05BD:
+	word16 dx_223 = fn1243_0865(bx, es, ds, out bx)
+	fn1243_1221(es, ds)
+	fn1243_1100(es, ds)
+	branch fn1243_1097(ds) l1243_05D0
+l1243_05CB:
+	Mem240[ds:0x2D<16>:byte] = 1<8>
+l1243_05D0:
+	branch (Mem242[ds:0x2B<16>:byte] & 0x80<8>) == 0<8> l1243_05E7
+l1243_05D7:
+	Mem247[ds:0x17<16>:word16] = 0<16>
+	Mem248[ds:0x2D<16>:byte] = 1<8>
+	Mem249[ds:0x2E<16>:byte] = 1<8>
+l1243_05E7:
+	branch fn1243_0A6C(ds) l1243_0601
+l1243_05EC:
+	Mem255[ds:0x2D<16>:byte] = 1<8>
+	Mem257[ds:0x2F<16>:byte] = Mem255[ds:0x2F<16>:byte] - 1<8>
+	Mem259[ds:0x16<16>:byte] = Mem257[ds:0x16<16>:byte] - 1<8>
+	Mem261[ds:0<16>:byte] = 0<8>
+	fn1243_1463()
+l1243_0601:
+	branch fn1243_11B6(ds) l1243_0618
+l1243_0606:
+	Mem271[ds:0x2D<16>:byte] = 1<8>
+	Mem273[ds:0x2F<16>:byte] = Mem271[ds:0x2F<16>:byte] - 1<8>
+	Mem275[ds:0x16<16>:byte] = Mem273[ds:0x16<16>:byte] - 1<8>
+	Mem277[ds:0<16>:byte] = 0<8>
+l1243_0618:
+	branch (Mem279[ds:0x2D<16>:byte] & 1<8>) != 0<8> l1243_0622
+l1243_0622:
+	return dx_223
+fn1243_04A1_exit:
+l1243_061F:
+l1243_04B7:
+l1243_0AD2:
+	branch (Mem11[ds:0x29<16>:byte] & 1<8>) != 0<8> l1243_0AED
+l1243_0AED:
+	Mem289[ds:0x2C<16>:byte] = Mem11[ds:0x2C<16>:byte] - 1<8>
+	branch Mem289[ds:0x2C<16>:byte] == 0<8> l1243_0AFB
+l1243_0AFB:
+	Mem292[ds:0x29<16>:byte] = 2<8>
+l1243_0AF8:
+l1243_0AD9:
+	branch (Mem11[ds:0x29<16>:byte] & 2<8>) == 0<8> l1243_0B03
+l1243_0AE0:
+	bx = fn1243_12DD(ds)
+	branch Mem11[ds:0x490<16>:word16] != 0<16> l1243_0B03
+l1243_0B03:
+	Mem311[ds:0x492<16>:word16] = 0<16>
+l1243_0B0D:
+	word16 bx_314 = Mem313[ds:0x492<16>:word16]
+	Mem318[ds:0x2A<16>:byte] = Mem313[ds:bx_314 *s 5<16> + 0x462<16>:byte]
+	branch (Mem318[ds:0x2A<16>:byte] & 1<8>) == 0<8> l1243_0B23
+l1243_0B23:
+	branch (Mem318[ds:0x2A<16>:byte] & 2<8>) == 0<8> l1243_0B2D
+l1243_0B2D:
+l1243_0C37:
+	Mem326[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem318[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 1<16>
+	Mem328[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem326[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 1<16>
+	branch fn1243_1002(Mem328[ds:bx_314 *s 5<16> + 0x45E<16>:word16] + 0xB<16>, Mem334[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 0xB<16>, ds) l1243_0C81
+l1243_0C4F:
+	Mem345[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem334[ds:bx_314 *s 5<16> + 0x460<16>:word16] - 1<16>
+	Mem347[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem345[ds:bx_314 *s 5<16> + 0x460<16>:word16] - 1<16>
+	branch SLICE(fn1243_1281(Mem347[ds:bx_314 *s 5<16> + 0x45E<16>:word16] + 0xB<16>, Mem347[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 0xB<16>, es), byte, 0) == 1<8> l1243_0C6D
+l1243_0C6D:
+	byte al_370
+	byte ch_363
+	byte dh_364
+	byte dl_365
+	msdos_get_system_time(out ch_363, out dh_364, out dl_365)
+	branch (dl_365 & 1<8>) == 0<8> l1243_0C7A
+l1243_0C7A:
+	al_370 = 0x91<8>
+l1243_0C76:
+	al_370 = 0x51<8>
+l1243_0C7C:
+	Mem376[ds:bx_314 *s 5<16> + 0x462<16>:byte] = al_370
+l1243_0C67:
+	Mem377[ds:bx_314 *s 5<16> + 0x462<16>:byte] = 0x22<8>
+l1243_0B2A:
+l1243_0BE3:
+	word16 dx_378 = Mem318[ds:bx_314 *s 5<16> + 0x460<16>:word16]
+	word16 cx_380 = Mem318[ds:bx_314 *s 5<16> + 0x45E<16>:word16]
+	byte al_388 = SLICE(fn1243_1281(cx_380 + 9<16>, dx_378 + 0xD<16>, es), byte, 0)
+	branch (al_388 & 3<8>) == 1<8> l1243_0C23
+l1243_0BF7:
+	branch (al_388 & 3<8>) == 3<8> l1243_0C23
+l1243_0BFB:
+	byte al_401 = SLICE(fn1243_1281(cx_380 + 0xB<16>, dx_378 + 0xD<16>, es), byte, 0)
+	branch (al_401 & 3<8>) == 1<8> l1243_0C23
+l1243_0C07:
+	branch (al_401 & 3<8>) == 3<8> l1243_0C23
+l1243_0C0B:
+	byte al_414 = SLICE(fn1243_1281(cx_380 + 0xD<16>, dx_378 + 0xD<16>, es), byte, 0)
+	branch (al_414 & 3<8>) == 1<8> l1243_0C23
+l1243_0C17:
+	branch (al_414 & 3<8>) == 3<8> l1243_0C23
+l1243_0C23:
+	byte al_428
+	byte ch_421
+	byte dh_422
+	byte dl_423
+	msdos_get_system_time(out ch_421, out dh_422, out dl_423)
+	branch (dl_423 & 1<8>) == 0<8> l1243_0C30
+l1243_0C30:
+	al_428 = 0x91<8>
+l1243_0C2C:
+	al_428 = 0x51<8>
+l1243_0C32:
+	Mem437[ds:bx_314 *s 5<16> + 0x462<16>:byte] = al_428
+l1243_0C1B:
+	Mem439[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem318[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 1<16>
+	Mem441[ds:bx_314 *s 5<16> + 0x460<16>:word16] = Mem439[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 1<16>
+l1243_0B21:
+l1243_0B30:
+	word16 dx_443 = Mem318[ds:bx_314 *s 5<16> + 0x45E<16>:word16]
+	word16 bx_447 = Mem446[ds:bx_314 *s 5<16> + 0x460<16>:word16]
+	branch fn1243_1002(dx_443 + 0xB<16>, bx_447 + 0xD<16>, ds) l1243_0B5D
+l1243_0B48:
+	branch (Mem446[ds:0x1B<16>:byte] & 8<8>) == 0<8> l1243_0B5D
+l1243_0B4F:
+	branch (Mem446[ds:0x1B<16>:byte] & 4<8>) == 0<8> l1243_0B5D
+l1243_0B5D:
+	byte al_475 = SLICE(fn1243_1281(dx_443 + 9<16>, bx_447 + 0xD<16>, es), byte, 0)
+	branch (al_475 & 3<8>) == 1<8> l1243_0B91
+l1243_0B66:
+	branch (al_475 & 3<8>) == 3<8> l1243_0B91
+l1243_0B6A:
+	byte al_488 = SLICE(fn1243_1281(dx_443 + 0xB<16>, bx_447 + 0xD<16>, es), byte, 0)
+	branch (al_488 & 3<8>) == 1<8> l1243_0B91
+l1243_0B76:
+	branch (al_488 & 3<8>) == 3<8> l1243_0B91
+l1243_0B7A:
+	byte al_501 = SLICE(fn1243_1281(dx_443 + 0xD<16>, bx_447 + 0xD<16>, es), byte, 0)
+	branch (al_501 & 3<8>) == 1<8> l1243_0B91
+l1243_0B86:
+	branch (al_501 & 3<8>) == 3<8> l1243_0B91
+l1243_0B91:
+	word16 dx_515 = Mem446[ds:bx_314 *s 5<16> + 0x460<16>:word16]
+	word16 cx_517 = Mem446[ds:bx_314 *s 5<16> + 0x45E<16>:word16]
+	branch (Mem446[ds:0x2A<16>:byte] & 0x80<8>) == 0<8> l1243_0BBF
+l1243_0BBF:
+	branch SLICE(fn1243_1281(cx_517 + 0x14<16>, dx_515 + 8<16>, es), byte, 0) == 1<8> l1243_0BD7
+l1243_0BC9:
+	branch SLICE(fn1243_1281(cx_517 + 0x15<16>, dx_515 + 8<16>, es), byte, 0) == 1<8> l1243_0BD7
+l1243_0BD1:
+	branch Mem446[ds:bx_314 *s 5<16> + 0x45E<16>:word16] != 0x268<16> l1243_0BDC
+l1243_0BD7:
+	Mem549[ds:bx_314 *s 5<16> + 0x462<16>:word16] = Mem446[ds:bx_314 *s 5<16> + 0x462<16>:word16] ^ 0xC0<16>
+l1243_0BDC:
+	Mem557[ds:bx_314 *s 5<16> + 0x45E<16>:word16] = Mem555[ds:bx_314 *s 5<16> + 0x45E<16>:word16] + 1<16>
+	Mem559[ds:bx_314 *s 5<16> + 0x45E<16>:word16] = Mem557[ds:bx_314 *s 5<16> + 0x45E<16>:word16] + 1<16>
+l1243_0BA0:
+	branch SLICE(fn1243_1281(cx_517, dx_515 + 8<16>, es), byte, 0) == 1<8> l1243_0BB4
+l1243_0BA7:
+	branch SLICE(fn1243_1281(cx_517 - 1<16>, dx_515 + 8<16>, es), byte, 0) == 1<8> l1243_0BB4
+l1243_0BAF:
+	branch Mem446[ds:bx_314 *s 5<16> + 0x45E<16>:word16] != 4<16> l1243_0BB8
+l1243_0BB4:
+	Mem586[ds:bx_314 *s 5<16> + 0x462<16>:byte] = Mem446[ds:bx_314 *s 5<16> + 0x462<16>:byte] ^ 0xC0<8>
+l1243_0BB8:
+	Mem594[ds:bx_314 *s 5<16> + 0x45E<16>:word16] = Mem592[ds:bx_314 *s 5<16> + 0x45E<16>:word16] - 1<16>
+	Mem596[ds:bx_314 *s 5<16> + 0x45E<16>:word16] = Mem594[ds:bx_314 *s 5<16> + 0x45E<16>:word16] - 1<16>
+l1243_0B8A:
+	Mem598[ds:bx_314 *s 5<16> + 0x462<16>:byte] = 2<8>
+l1243_0B56:
+	Mem599[ds:bx_314 *s 5<16> + 0x462<16>:byte] = 4<8>
+l1243_0C81:
+	Mem606[ds:0x3E<16>:word16] = Mem603[ds:bx_314 *s 5<16> + 0x45E<16>:word16] + 0xC<16>
+	Mem609[ds:0x40<16>:word16] = Mem606[ds:bx_314 *s 5<16> + 0x460<16>:word16] + 0xA<16>
+	bx = bx_314 *s 5<16>
+	word16 di_610 = 0<16>
+	word16 cx_617 = CONVERT(Mem609[ds:0x40D<16>:byte], byte, uint16)
+l1243_0C9B:
+	Mem623[ds:0x80<16>:word16] = Mem619[ds:di_610 + 0x40E<16>:word16]
+	Mem625[ds:0x82<16>:word16] = Mem623[ds:di_610 + 0x410<16>:word16]
+	Mem627[ds:0x84<16>:word16] = Mem625[ds:di_610 + 0x412<16>:word16]
+	Mem629[ds:0x86<16>:word16] = Mem627[ds:di_610 + 0x414<16>:word16]
+	word16 wLoc02_886 = cx_617
+	branch fn1243_1074(Mem629[ds:0x3E<16>:word16], Mem629[ds:0x40<16>:word16], ds) l1243_0D1A
+l1243_0CC5:
+	Mem637[ds:0x3E<16>:word16] = Mem629[ds:0x3E<16>:word16] - 0xC<16>
+	Mem639[ds:0x40<16>:word16] = Mem637[ds:0x40<16>:word16] - 0xA<16>
+	bx = fn1243_0D7D(0x2BB1<16>, es, ds)
+	word16 dx_653 = Mem639[ds:0x492<16>:word16]
+	word16 di_662 = dx_653 *s 5<16> + 0x45E<16>
+	word16 cx_655 = 0x23<16> - dx_653 *s 5<16>
+	word16 si_664 = di_662 + 5<16>
+	branch cx_655 == 0<16> l1243_0CF9
+l1243_0CF7:
+	branch cx_655 == 0<16> l1243_0CF9
+l1243_0CF9:
+	Mem689[ds:0x490<16>:word16] = Mem678[ds:0x490<16>:word16] - 1<16>
+	Mem691[ds:0x492<16>:word16] = Mem689[ds:0x492<16>:word16] - 1<16>
+	branch Mem691[ds:0x490<16>:word16] != 0<16> l1243_0D1A
+l1243_0D0B:
+	Mem694[ds:0x29<16>:byte] = 1<8>
+	Mem695[ds:0x2C<16>:byte] = 0x64<8>
+	wLoc02_886 = 1<16>
+l1243_0D1A:
+	di_610 = di_610 + 8<16>
+	cx_617 = wLoc02_886 - 1<16>
+	branch wLoc02_886 != 1<16> l1243_0D23
+l1243_0D23:
+l1243_0D20:
+l1243_0D26:
+	Mem712[ds:0x492<16>:word16] = Mem706[ds:0x492<16>:word16] + 1<16>
+	branch Mem712[ds:0x492<16>:word16] == Mem712[ds:0x490<16>:word16] l1243_0D36
+l1243_0D33:
+l1243_0CF7_1:
+	Mem720[ds:di_662:byte] = Mem679[ds:si_664:byte]
+	si_664 = si_664 + 1<i16>
+	di_662 = di_662 + 1<i16>
+	cx_655 = cx_655 - 1<16>
+l1243_0AEA:
+l1243_0D36:
+l1243_0D39:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) != 0<8> l1243_0D39
+l1243_0D3E:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) == 0<8> l1243_0D3E
+l1243_0D43:
+	word16 cx_742 = Mem741[ds:0x490<16>:word16]
+	branch SLICE(cx_742, byte, 0) == 0<8> l1243_0D77
+l1243_0D50:
+	bx = (cx_742 - 1<16>) *s 5<16>
+l1243_0D56:
+	Mem755[ds:0x2A<16>:byte] = Mem753[ds:bx + 0x462<16>:byte]
+	Mem757[ds:0x3E<16>:word16] = Mem755[ds:bx + 0x45E<16>:word16]
+	Mem759[ds:0x40<16>:word16] = Mem757[ds:bx + 0x460<16>:word16]
+	fn1243_0D7A(es, ds)
+	Mem782[ds:bx + 0x462<16>:byte] = Mem766[ds:bx + 0x462<16>:byte] & 0xEF<8>
+	bx = bx - 5<16>
+	cx_742 = cx_992 - 1<16>
+	cx_992 = cx_742
+	branch cx_992 != 1<16> l1243_0D56
+l1243_0D77:
+
+
+void fn1243_0623(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO ax cx dx Top
+// Preserved: sp
+fn1243_0623_entry:
+l1243_0623:
+	branch (Mem0[ds:0x2B<16>:byte] & 0x40<8>) == 0<8> l1243_0642
+l1243_0642:
+	word16 dx_9 = Mem0[ds:0x23<16>:word16]
+	word16 cx_11 = Mem0[ds:0x21<16>:word16]
+	word16 ax_15 = fn1243_1281(cx_11 + 0xF<16>, dx_9 + 0x1E<16>, es)
+	byte al_20 = SLICE(ax_15, byte, 0)
+	branch (al_20 & 3<8>) != 3<8> l1243_065E
+l1243_065E:
+	branch (al_20 & 3<8>) != 0<8> l1243_067C
+l1243_0662:
+	branch (SLICE(fn1243_1281(cx_11 + 0xD<16>, dx_9 + 0x1E<16>, es), byte, 0) & 3<8>) != 0<8> l1243_067C
+l1243_066C:
+	branch (SLICE(fn1243_1281(cx_11 + 0x11<16>, dx_9 + 0x1E<16>, es), byte, 0) & 3<8>) != 0<8> l1243_067C
+l1243_0676:
+	Mem48[ds:0x25<16>:byte] = 0x20<8>
+	return
+l1243_0659:
+	fn1243_105A(al_20 & 3<8>, es, ds)
+l1243_067C:
+	branch (Mem0[ds:0x2B<16>:byte] & 4<8>) == 0<8> l1243_06A6
+l1243_0683:
+	Mem61[ds:0x23<16>:word16] = Mem0[ds:0x23<16>:word16] - 1<16>
+	Mem63[ds:0x23<16>:word16] = Mem61[ds:0x23<16>:word16] - 1<16>
+	bool C_66 = fn1243_0FEE(ds)
+	Mem70[ds:0x23<16>:word16] = Mem63[ds:0x23<16>:word16] + 1<16>
+	Mem72[ds:0x23<16>:word16] = Mem70[ds:0x23<16>:word16] + 1<16>
+	branch C_66 l1243_06A6
+l1243_06A6:
+	branch (Mem75[ds:0x2B<16>:byte] & 8<8>) == 0<8> l1243_06D0
+l1243_06AD:
+	Mem80[ds:0x23<16>:word16] = Mem75[ds:0x23<16>:word16] + 1<16>
+	Mem82[ds:0x23<16>:word16] = Mem80[ds:0x23<16>:word16] + 1<16>
+	bool C_85 = fn1243_0FEE(ds)
+	Mem89[ds:0x23<16>:word16] = Mem82[ds:0x23<16>:word16] - 1<16>
+	Mem91[ds:0x23<16>:word16] = Mem89[ds:0x23<16>:word16] - 1<16>
+	branch C_85 l1243_06D0
+l1243_06D0:
+	branch (Mem94[ds:0x2B<16>:byte] & 1<8>) == 0<8> l1243_06E7
+l1243_06E7:
+	branch (Mem94[ds:0x2B<16>:byte] & 2<8>) == 0<8> l1243_06FB
+l1243_06EE:
+	Mem105[ds:0x21<16>:word16] = Mem94[ds:0x21<16>:word16] - 2<16>
+	Mem106[ds:0x25<16>:byte] = 5<8>
+l1243_06D7:
+	Mem111[ds:0x21<16>:word16] = Mem94[ds:0x21<16>:word16] + 2<16>
+	Mem112[ds:0x25<16>:byte] = 0x84<8>
+l1243_06FB:
+	return
+l1243_06C2:
+	Mem113[ds:0x25<16>:byte] = 0x50<8>
+	Mem115[ds:0x23<16>:word16] = Mem113[ds:0x23<16>:word16] + 1<16>
+	Mem117[ds:0x23<16>:word16] = Mem115[ds:0x23<16>:word16] + 1<16>
+	return
+l1243_0698:
+	Mem119[ds:0x25<16>:byte] = 0x12<8>
+	Mem121[ds:0x23<16>:word16] = Mem119[ds:0x23<16>:word16] - 1<16>
+	Mem123[ds:0x23<16>:word16] = Mem121[ds:0x23<16>:word16] - 1<16>
+	return
+l1243_062A:
+	Mem125[ds:0x38<16>:byte] = 0xFF<8>
+	branch (Mem125[ds:0x2B<16>:byte] & 1<8>) == 0<8> l1243_063C
+l1243_063C:
+	Mem129[ds:0x25<16>:byte] = 9<8>
+	return
+l1243_0636:
+	Mem130[ds:0x25<16>:byte] = 0x88<8>
+	return
+fn1243_0623_exit:
+
+
+void fn1243_06FC(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO ax bx cx dx Top
+// Preserved: sp
+fn1243_06FC_entry:
+l1243_06FC:
+	branch (Mem0[ds:0x2B<16>:byte] & 1<8>) == 0<8> l1243_0712
+l1243_0712:
+	branch (Mem0[ds:0x2B<16>:byte] & 2<8>) == 0<8> l1243_0728
+l1243_0728:
+	branch fn1243_0FEE(ds) l1243_0737
+l1243_072D:
+	branch Mem0[ds:0x38<16>:byte] <= 0xF<8> l1243_0737
+l1243_0737:
+	Mem19[ds:0x25<16>:byte] = 8<8>
+l1243_0734:
+l1243_0719:
+	Mem20[ds:0x25<16>:byte] = 9<8>
+	Mem22[ds:0x21<16>:word16] = Mem20[ds:0x21<16>:word16] - 1<16>
+	Mem24[ds:0x21<16>:word16] = Mem22[ds:0x21<16>:word16] - 1<16>
+l1243_0703:
+	Mem26[ds:0x25<16>:byte] = 0x88<8>
+	Mem28[ds:0x21<16>:word16] = Mem26[ds:0x21<16>:word16] + 1<16>
+	Mem30[ds:0x21<16>:word16] = Mem28[ds:0x21<16>:word16] + 1<16>
+l1243_073C:
+	byte bl_34 = Mem33[ds:0x38<16>:byte]
+	branch bl_34 == 0x1E<8> l1243_07BB
+l1243_0747:
+	Mem38[ds:0x38<16>:byte] = bl_34 + 1<8>
+	word16 ax_42 = Mem38[ds:CONVERT(bl_34 + 1<8> << 1<8>, byte, uint16) + 0x42<16>:word16]
+	branch ax_42 == 0<16> l1243_07AF
+l1243_0758:
+	branch ax_42 > 0<16> l1243_078A
+l1243_078A:
+	branch (Mem38[ds:0x25<16>:byte] & 0x81<8>) != 0<8> l1243_07AF
+l1243_0791:
+	word16 cx_56 = ax_42
+	word16 dx_58 = Mem55[ds:0x23<16>:word16] + 0x1E<16>
+l1243_079B:
+	branch (SLICE(fn1243_1281(Mem64[ds:0x21<16>:word16] + 0xF<16>, dx_58, es), byte, 0) & 3<8>) != 0<8> l1243_07B9
+l1243_07B9:
+l1243_07BB:
+	Mem87[ds:0x25<16>:byte] = Mem85[ds:0x25<16>:byte] ^ 8<8>
+	Mem90[ds:0x25<16>:byte] = Mem87[ds:0x25<16>:byte] | 0x20<8>
+	return
+l1243_07AA:
+	dx_58 = dx_58 + 1<16>
+	cx_56 = cx_206 - 1<16>
+	cx_206 = cx_56
+	branch cx_206 != 1<16> l1243_079B
+l1243_07AE:
+l1243_075A:
+	word16 cx_104 = -ax_42
+	word16 dx_106 = Mem101[ds:0x23<16>:word16] + 1<16>
+l1243_0764:
+	branch SLICE(fn1243_1281(Mem112[ds:0x21<16>:word16] + 0xF<16>, dx_106, es), byte, 0) == 1<8> l1243_077B
+l1243_077B:
+	Mem134[ds:0x38<16>:byte] = 0x1F<8> - Mem112[ds:0x38<16>:byte]
+l1243_0773:
+	dx_106 = dx_106 - 1<16>
+	cx_104 = cx_207 - 1<16>
+	cx_207 = cx_104
+	branch cx_207 != 1<16> l1243_0764
+l1243_0777:
+l1243_07AF:
+	Mem148[ds:0x23<16>:word16] = ax_42 + Mem143[ds:0x23<16>:word16]
+	return
+fn1243_06FC_exit:
+
+
+void fn1243_07C6(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO ax cx dx Top
+// Preserved: sp
+fn1243_07C6_entry:
+l1243_07C6:
+	Mem7[ds:0x39<16>:byte] = Mem0[ds:0x39<16>:byte] + 1<8>
+	word16 dx_8 = Mem7[ds:0x23<16>:word16]
+	word16 cx_10 = Mem7[ds:0x21<16>:word16]
+	branch (SLICE(fn1243_1281(cx_10 + 0xD<16>, dx_8 + 0x1E<16>, es), byte, 0) & 3<8>) != 0<8> l1243_07FC
+l1243_07DF:
+	branch (SLICE(fn1243_1281(cx_10 + 0xF<16>, dx_8 + 0x1E<16>, es), byte, 0) & 3<8>) != 0<8> l1243_07FC
+l1243_07E9:
+	branch (SLICE(fn1243_1281(cx_10 + 0x11<16>, dx_8 + 0x1E<16>, es), byte, 0) & 3<8>) != 0<8> l1243_07FC
+l1243_07FC:
+	Mem46[ds:0x39<16>:byte] = 0<8>
+	branch (Mem46[ds:0x2B<16>:byte] & 1<8>) == 0<8> l1243_080E
+l1243_080E:
+	Mem50[ds:0x25<16>:byte] = 5<8>
+	return
+l1243_0808:
+	Mem51[ds:0x25<16>:byte] = 0x84<8>
+	return
+l1243_07F3:
+	Mem53[ds:0x23<16>:word16] = Mem7[ds:0x23<16>:word16] + 1<16>
+	Mem55[ds:0x23<16>:word16] = Mem53[ds:0x23<16>:word16] + 1<16>
+	return
+fn1243_07C6_exit:
+
+
+void fn1243_0814(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: sp
+fn1243_0814_entry:
+l1243_0814:
+	branch (Mem0[ds:0x2B<16>:byte] & 4<8>) == 0<8> l1243_082E
+l1243_082E:
+	branch (Mem0[ds:0x2B<16>:byte] & 8<8>) == 0<8> l1243_0850
+l1243_0835:
+	Mem13[ds:0x23<16>:word16] = Mem0[ds:0x23<16>:word16] + 1<16>
+	Mem15[ds:0x23<16>:word16] = Mem13[ds:0x23<16>:word16] + 1<16>
+	branch fn1243_0FEE(ds) l1243_0848
+l1243_0848:
+	Mem22[ds:0x23<16>:word16] = Mem15[ds:0x23<16>:word16] - 1<16>
+	Mem24[ds:0x23<16>:word16] = Mem22[ds:0x23<16>:word16] - 1<16>
+l1243_0842:
+	Mem26[ds:0x25<16>:byte] = 0x50<8>
+	return
+l1243_081B:
+	branch fn1243_0FEE(ds) l1243_0850
+l1243_0850:
+	Mem32[ds:0x25<16>:byte] = 4<8>
+	return
+l1243_0820:
+	Mem34[ds:0x23<16>:word16] = Mem0[ds:0x23<16>:word16] - 1<16>
+	Mem36[ds:0x23<16>:word16] = Mem34[ds:0x23<16>:word16] - 1<16>
+	Mem38[ds:0x25<16>:byte] = 0x12<8>
+	return
+fn1243_0814_exit:
+
+
+word16 fn1243_0865(word16 bx, selector es, selector ds, ptr16 & bxOut)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  bx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut: bx dx
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: sp
+fn1243_0865_entry:
+l1243_0865:
+	__out<byte>(0x3C4<16>, 2<8>)
+	__out<byte>(0x3C5<16>, 8<8>)
+l1243_0872:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) != 0<8> l1243_0872
+l1243_0877:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) == 0<8> l1243_0877
+l1243_087C:
+	word16 bx_31
+	fn1243_088D(bx, es, ds, out bx_31)
+	__out<byte>(0x3C4<16>, 2<8>)
+	__out<byte>(0x3C5<16>, 4<8>)
+	word16 bx_45
+	word16 dx_47 = fn1243_088D(bx_31, es, ds, out bx_45)
+	bxOut = bx_45
+	return dx_47
+fn1243_0865_exit:
+
+
+word16 fn1243_088D(word16 bx, selector es, selector ds, ptr16 & bxOut)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0865
+// MayUse:  bx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut: bx dx
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: sp
+fn1243_088D_entry:
+l1243_088D:
+	word16 cx_15 = 0x20<16>
+	word16 bp_11 = Mem0[ds:0x23<16>:word16] *s 0x52<16> + (Mem0[ds:0x21<16>:word16] >>u 3<16>)
+l1243_089F:
+	word16 bx_21 = bx + 1<16>
+	word16 dx_23 = Mem17[ds:bx_21 + 1<16>:word16]
+	word16 cx_29 = Mem27[ds:0x21<16>:word16]
+	word16 ax_20 = Mem17[ds:bx:word16]
+	byte dl_41 = SLICE(dx_23, byte, 0)
+	byte dh_45 = SLICE(dx_23, byte, 8)
+	byte bl_28 = 0<8>
+	word16 cx_30 = cx_29 & 7<16>
+	word16 ax_105 = SEQ(SLICE(ax_20, byte, 0), SLICE(ax_20, byte, 8))
+	branch (cx_29 & 7<16>) == 0<16> l1243_08C3
+l1243_08B7:
+	dl_41 = __rcr<byte,byte,bool>(dl_41, 1<8>, (SLICE(ax_105, byte, 8) & 2<8>) != 0<8>)
+	dh_45 = __rcr<byte,byte,bool>(dh_45, 1<8>, (dl_41 & 2<8>) != 0<8>)
+	ax_105 = ax_105 >>u 1<8>
+	bl_28 = __rcr<byte,byte,bool>(bl_28, 1<8>, (dh_45 & 2<8>) != 0<8>)
+	cx_30 = cx_30 - 1<16>
+	ax_20 = SEQ(SLICE(ax_105, byte, 0), SLICE(ax_105, byte, 8)) (alias)
+	dx_23 = SEQ(dh_45, dl_41) (alias)
+	branch cx_30 != 0<16> l1243_08B7
+l1243_08C3:
+	Mem63[es:bp_11:word16] = ax_20
+	Mem66[es:bp_11 + 2<16>:word16] = dx_23
+	Mem68[es:bp_11 + 4<16>:byte] = bl_28
+	bp_11 = bp_11 + 0x52<16>
+	bx = bx_21 + 3<16>
+	cx_15 = cx_108 - 1<16>
+	cx_108 = cx_15
+	branch cx_108 != 1<16> l1243_089F
+l1243_08D9:
+	bxOut = bx_21 + 3<16>
+	return dx_23
+fn1243_088D_exit:
+
+
+word16 fn1243_08DA(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bx Top
+// Preserved: sp
+fn1243_08DA_entry:
+l1243_08DA:
+	branch (Mem0[ds:0x25<16>:byte] & 0x80<8>) == 0<8> l1243_08E7
+l1243_08E7:
+	byte al_11 = Mem0[ds:0x21<16>:byte]
+	branch (al_11 & 0x1F<8>) == 0<8> l1243_092D
+l1243_092D:
+	return 0x15A8<16>
+l1243_08F0:
+	branch (al_11 & 0x1F<8>) == 2<8> l1243_0932
+l1243_0932:
+	return 0x16A8<16>
+l1243_08F4:
+	branch (al_11 & 0x1F<8>) == 4<8> l1243_0937
+l1243_0937:
+	return 0x17A8<16>
+l1243_08F8:
+	branch (al_11 & 0x1F<8>) == 6<8> l1243_093C
+l1243_093C:
+	return 0x18A8<16>
+l1243_08FC:
+	branch (al_11 & 0x1F<8>) == 8<8> l1243_0941
+l1243_0941:
+	return 0x19A8<16>
+l1243_0900:
+	branch (al_11 & 0x1F<8>) == 0xA<8> l1243_0946
+l1243_0946:
+	return 0x1AA8<16>
+l1243_0904:
+	branch (al_11 & 0x1F<8>) == 0xC<8> l1243_094B
+l1243_094B:
+	return 0x1BA8<16>
+l1243_0908:
+	branch (al_11 & 0x1F<8>) == 0xE<8> l1243_0950
+l1243_0950:
+	return 0x1CA8<16>
+l1243_090C:
+	branch (al_11 & 0x1F<8>) == 0x10<8> l1243_0955
+l1243_0955:
+	return 0x1DA8<16>
+l1243_0910:
+	branch (al_11 & 0x1F<8>) == 0x12<8> l1243_095A
+l1243_095A:
+	return 0x1EA8<16>
+l1243_0914:
+	branch (al_11 & 0x1F<8>) == 0x14<8> l1243_095F
+l1243_095F:
+	return 0x1FA8<16>
+l1243_0918:
+	branch (al_11 & 0x1F<8>) == 0x16<8> l1243_0964
+l1243_0964:
+	return 0x20A8<16>
+l1243_091C:
+	branch (al_11 & 0x1F<8>) == 0x18<8> l1243_0969
+l1243_0969:
+	return 0x21A8<16>
+l1243_0920:
+	branch (al_11 & 0x1F<8>) == 0x1A<8> l1243_096E
+l1243_096E:
+	return 0x22A8<16>
+l1243_0924:
+	branch (al_11 & 0x1F<8>) == 0x1C<8> l1243_0973
+l1243_0973:
+	return 0x23A8<16>
+l1243_0928:
+	return 0x14A8<16>
+l1243_08E4:
+l1243_097D:
+	byte al_60 = Mem0[ds:0x21<16>:byte]
+	branch (al_60 & 0x1F<8>) == 0<8> l1243_09BE
+l1243_0986:
+	branch (al_60 & 0x1F<8>) == 2<8> l1243_09C3
+l1243_09C3:
+	return 0x6B0<16>
+l1243_098A:
+	branch (al_60 & 0x1F<8>) == 4<8> l1243_09C8
+l1243_09C8:
+	return 0x7B0<16>
+l1243_098E:
+	branch (al_60 & 0x1F<8>) == 6<8> l1243_09CD
+l1243_09CD:
+	return 0x8B0<16>
+l1243_0992:
+	branch (al_60 & 0x1F<8>) == 8<8> l1243_09D2
+l1243_09D2:
+	return 0x9B0<16>
+l1243_0996:
+	branch (al_60 & 0x1F<8>) == 0xA<8> l1243_09D7
+l1243_09D7:
+	return 0xAB0<16>
+l1243_099A:
+	branch (al_60 & 0x1F<8>) == 0xC<8> l1243_09DC
+l1243_09DC:
+	return 0xBB0<16>
+l1243_099E:
+	branch (al_60 & 0x1F<8>) == 0xE<8> l1243_09E1
+l1243_09E1:
+	return 0xCB0<16>
+l1243_09A2:
+	branch (al_60 & 0x1F<8>) == 0x10<8> l1243_09E6
+l1243_09E6:
+	return 0xDA8<16>
+l1243_09A6:
+	branch (al_60 & 0x1F<8>) == 0x12<8> l1243_09EB
+l1243_09EB:
+	return 0xEA8<16>
+l1243_09AA:
+	branch (al_60 & 0x1F<8>) == 0x14<8> l1243_09F0
+l1243_09F0:
+	return 0xFA8<16>
+l1243_09AE:
+	branch (al_60 & 0x1F<8>) == 0x16<8> l1243_09F5
+l1243_09F5:
+	return 0x10A8<16>
+l1243_09B2:
+	branch (al_60 & 0x1F<8>) == 0x18<8> l1243_09FA
+l1243_09FA:
+	return 0x11A8<16>
+l1243_09B6:
+	branch (al_60 & 0x1F<8>) == 0x1A<8> l1243_09FF
+l1243_09FF:
+	return 0x12A8<16>
+l1243_09BA:
+	branch (al_60 & 0x1F<8>) == 0x1C<8> l1243_0A04
+l1243_0A04:
+	return 0x13A8<16>
+l1243_09BE:
+	return 0x5B0<16>
+fn1243_08DA_exit:
+
+
+word16 fn1243_0A09(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: bx
+// Trashed: SCZO bx Top
+// Preserved: sp
+fn1243_0A09_entry:
+l1243_0A09:
+	branch (Mem0[ds:0x25<16>:byte] & 0x80<8>) == 0<8> l1243_0A15
+l1243_0A15:
+	return 0x25A8<16>
+l1243_0A10:
+	return 0x24A8<16>
+fn1243_0A09_exit:
+
+
+word16 fn1243_0A1A()
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse: 
+// LiveOut: bx
+// Trashed: bx Top
+// Preserved: sp
+fn1243_0A1A_entry:
+l1243_0A1A:
+	return 0x2EC8<16>
+fn1243_0A1A_exit:
+
+
+word16 fn1243_0A1F(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bx Top
+// Preserved: sp
+fn1243_0A1F_entry:
+l1243_0A1F:
+	byte al_7 = Mem0[ds:0x23<16>:byte]
+	branch (al_7 & 0xF<8>) <= 2<8> l1243_0A44
+l1243_0A28:
+	branch (al_7 & 0xF<8>) <= 4<8> l1243_0A49
+l1243_0A49:
+	return 0x30D0<16>
+l1243_0A2C:
+	branch (al_7 & 0xF<8>) <= 6<8> l1243_0A4E
+l1243_0A4E:
+	return 0x31D0<16>
+l1243_0A30:
+	branch (al_7 & 0xF<8>) <= 8<8> l1243_0A53
+l1243_0A53:
+	return 0x32D0<16>
+l1243_0A34:
+	branch (al_7 & 0xF<8>) <= 0xA<8> l1243_0A58
+l1243_0A58:
+	return 0x33D0<16>
+l1243_0A38:
+	branch (al_7 & 0xF<8>) <= 0xC<8> l1243_0A5D
+l1243_0A5D:
+	return 0x34D0<16>
+l1243_0A3C:
+	branch (al_7 & 0xF<8>) <= 0xE<8> l1243_0A62
+l1243_0A62:
+	return 0x35D0<16>
+l1243_0A40:
+	branch (al_7 & 0xF<8>) <= 0x10<8> l1243_0A67
+l1243_0A67:
+	return 0x36D0<16>
+l1243_0A44:
+	return 0x2FD0<16>
+fn1243_0A1F_exit:
+
+
+bool fn1243_0A6C(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_0A6C_entry:
+l1243_0A6C:
+	Mem29[1243:0AD1:byte] = 0<8>
+	word16 cx_31 = Mem29[ds:0x490<16>:word16]
+	byte cl_32 = SLICE(cx_31, byte, 0)
+	bool C_123 = SLICE(cond(cl_32), bool, 1)
+	branch cl_32 == 0<8> l1243_0ACF
+l1243_0A7D:
+	word16 di_35 = 0<16>
+l1243_0A80:
+	word16 dx_38 = Mem37[ds:0x21<16>:word16]
+	word16 bx_40 = Mem37[ds:0x23<16>:word16]
+	word16 ax_43 = Mem37[ds:di_35 + 0x460<16>:word16]
+	branch bx_40 + 4<16> >u ax_43 + 0xD<16> l1243_0ABE
+l1243_0A99:
+	branch bx_40 + 0x1B<16> <u ax_43 + 2<16> l1243_0ABE
+l1243_0AA3:
+	word16 ax_51 = Mem37[ds:di_35 + 0x45E<16>:word16]
+	branch dx_38 + 0xE<16> >u ax_51 + 0x14<16> l1243_0ABE
+l1243_0AAE:
+	branch dx_38 + 0x18<16> <u ax_51 + 5<16> l1243_0ABE
+l1243_0AB8:
+	Mem59[1243:0AD1:byte] = 1<8>
+l1243_0ABE:
+	di_35 = di_35 + 5<16>
+	cx_31 = cx_31 - 1<16>
+	branch cx_31 != 0<16> l1243_0A80
+l1243_0AC3:
+	branch Mem66[1243:0AD1:byte] == 0<8> l1243_0ACE
+l1243_0ACE:
+	C_123 = false
+l1243_0ACB:
+	C_123 = true
+l1243_0ACF:
+	return C_123
+fn1243_0A6C_exit:
+
+
+void fn1243_0D7A(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+//      fn1243_1221
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: sp
+fn1243_0D7A_entry:
+l1243_0D7A:
+	word16 bx_6 = fn1243_0E11(ds)
+	__out<byte>(0x3C4<16>, 2<8>)
+	__out<byte>(0x3C5<16>, 4<8>)
+	fn1243_0D8B(bx_6, es, ds)
+	return
+fn1243_0D7A_exit:
+
+
+word16 fn1243_0D7D(word16 bx, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  bx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: sp
+fn1243_0D7D_entry:
+l1243_0D7D:
+	__out<byte>(0x3C4<16>, 2<8>)
+	__out<byte>(0x3C5<16>, 4<8>)
+	return fn1243_0D8B(bx, es, ds)
+fn1243_0D7D_exit:
+
+
+word16 fn1243_0D8B(word16 bx, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0D7A
+//      fn1243_0D7D
+// MayUse:  bx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bp bx cx dx Top
+// Preserved: sp
+fn1243_0D8B_entry:
+l1243_0D8B:
+	word16 cx_15 = 0xD<16>
+	word16 bp_11 = Mem0[ds:0x40<16>:word16] *s 0x52<16> + (Mem0[ds:0x3E<16>:word16] >>u 3<16>)
+l1243_0D9D:
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, Mem17[ds:bx + 52<i16>:byte])
+	Mem28[es:bp_11:byte] = Mem17[ds:bx:byte]
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, Mem28[ds:bx + 53<i16>:byte])
+	Mem35[es:bp_11 + 1<16>:byte] = Mem28[ds:bx + 1<i16>:byte]
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, Mem35[ds:bx + 54<i16>:byte])
+	Mem42[es:bp_11 + 2<16>:byte] = Mem35[ds:bx + 2<i16>:byte]
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, Mem42[ds:bx + 55<i16>:byte])
+	Mem49[es:bp_11 + 3<16>:byte] = Mem42[ds:bx + 3<i16>:byte]
+	bx = bx + 4<16>
+	bp_11 = bp_11 + 0x52<16>
+	cx_15 = cx_73 - 1<16>
+	cx_73 = cx_15
+	branch cx_73 != 1<16> l1243_0D9D
+l1243_0E06:
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, 0xFF<8>)
+	return bx
+fn1243_0D8B_exit:
+
+
+word16 fn1243_0E11(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0D7A
+// MayUse:  ds:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bx Top
+// Preserved: sp
+fn1243_0E11_entry:
+l1243_0E11:
+	branch (Mem0[ds:0x2A<16>:byte] & 0x10<8>) == 0<8> l1243_0E1D
+l1243_0E1D:
+	branch (Mem0[ds:0x2A<16>:byte] & 2<8>) == 0<8> l1243_0E30
+l1243_0E24:
+	branch (Mem0[ds:0x2A<16>:byte] & 0x20<8>) == 0<8> l1243_0E30
+l1243_0E30:
+	branch (Mem0[ds:0x2A<16>:byte] & 4<8>) == 0<8> l1243_0E3C
+l1243_0E3C:
+	byte al_21 = Mem0[ds:0x3E<16>:byte]
+	branch (al_21 & 0xF<8>) == 0<8> l1243_0E62
+l1243_0E62:
+	return 0x2809<16>
+l1243_0E45:
+	branch (al_21 & 0xF<8>) == 2<8> l1243_0E67
+l1243_0E67:
+	return 0x2871<16>
+l1243_0E49:
+	branch (al_21 & 0xF<8>) == 4<8> l1243_0E6C
+l1243_0E6C:
+	return 0x28D9<16>
+l1243_0E4D:
+	branch (al_21 & 0xF<8>) == 6<8> l1243_0E71
+l1243_0E71:
+	return 0x2941<16>
+l1243_0E51:
+	branch (al_21 & 0xF<8>) == 8<8> l1243_0E76
+l1243_0E76:
+	return 0x29A9<16>
+l1243_0E55:
+	branch (al_21 & 0xF<8>) == 0xA<8> l1243_0E7B
+l1243_0E7B:
+	return 0x2A11<16>
+l1243_0E59:
+	branch (al_21 & 0xF<8>) == 0xC<8> l1243_0E80
+l1243_0E80:
+	return 0x2A79<16>
+l1243_0E5D:
+	return 0x2AE1<16>
+l1243_0E37:
+	return 0x2B49<16>
+l1243_0E2B:
+	return 0x2B49<16>
+l1243_0E18:
+	return 0x2BB1<16>
+fn1243_0E11_exit:
+
+
+word16 fn1243_0E85(selector ds, ptr16 & bxOut)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+// MayUse:  ds:[0..15]
+// LiveOut: bx cx
+// Trashed: SCZO ax bx cx Top
+// Preserved: sp
+fn1243_0E85_entry:
+	word16 cx
+l1243_0E85:
+	Mem8[1243:0F86:word16] = Mem0[ds:0x494<16>:word16]
+	Mem11[1243:0562:word16] = Mem8[ds:0x498<16>:word16]
+	Mem14[1243:03AE:word16] = Mem11[ds:0x496<16>:word16]
+	Mem17[1243:0561:byte] = Mem14[ds:0x4A0<16>:byte]
+	Mem20[1243:057B:byte] = Mem17[ds:0x4A1<16>:byte]
+	Mem23[1243:0595:byte] = Mem20[ds:0x4A2<16>:byte]
+	Mem26[1243:036F:word16] = Mem23[ds:0x49A<16>:word16]
+	Mem29[1243:0386:word16] = Mem26[ds:0x49C<16>:word16]
+	byte al_31 = Mem29[ds:0x13<16>:byte] + Mem29[ds:0<16>:byte]
+	bool C_33 = __daa(al_31, &al_31)
+	Mem34[ds:0x13<16>:byte] = al_31
+	branch C_33 l1243_0EE6
+l1243_0EDD:
+	Mem39[ds:0x14<16>:byte] = Mem34[ds:0x14<16>:byte] + 1<8>
+l1243_0EE6:
+	branch Mem41[ds:0x2F<16>:byte] + 1<8> != Mem41[ds:0x3820<16>:byte] l1243_0EFD
+l1243_0EF1:
+	branch Mem41[ds:0x15<16>:byte] != 1<8> l1243_0EFD
+l1243_0EF8:
+	Mem49[ds:0x2E<16>:byte] = 1<8>
+l1243_0EFD:
+	branch Mem51[ds:0x16<16>:byte] != 0<8> l1243_0F0A
+l1243_0F0A:
+	word16 cx_55 = 0x1E<16>
+	branch Mem51[ds:0x17<16>:word16] != 0<16> l1243_0F15
+l1243_0F15:
+	fn1243_141E()
+	cx_55 = cx_55 - 1<16>
+	branch cx_55 != 0<16> l1243_0F15
+l1243_0F1A:
+	bxOut = <invalid>
+	return cx_55
+l1243_0F14:
+	bxOut = <invalid>
+	return 0x1E<16>
+l1243_0F04:
+	Mem60[ds:0x2E<16>:byte] = 1<8>
+	bxOut = <invalid>
+	return cx
+fn1243_0E85_exit:
+
+
+void fn1243_0F1B()
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_008E
+//      fn1243_0130
+//      fn1243_167F
+// MayUse: 
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx es si sp
+fn1243_0F1B_entry:
+l1243_0F1B:
+	bios_video_set_mode(0x10<8>)
+	word16 dx_36 = Mem33[0040:0063:word16]
+	Mem38[0040:004A:byte] = 0x52<8>
+	byte al_43 = CONVERT(0x15E<16> /u Mem38[0040:0085:byte], byte, uint8)
+	Mem45[0040:0084:byte] = al_43 - 1<8>
+	Mem49[0040:004C:word16] = al_43 *u16 0x52<8>
+	__out<word16>(dx_36, 0x2913<16>)
+	return
+fn1243_0F1B_exit:
+
+
+bool fn1243_0FEE(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0623
+//      fn1243_06FC
+//      fn1243_0814
+// MayUse:  ds:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_0FEE_entry:
+l1243_0FEE:
+	return fn1243_1002(Mem28[ds:0x21<16>:word16] + 0x10<16>, Mem28[ds:0x23<16>:word16] + 0x1E<16>, ds)
+fn1243_0FEE_exit:
+
+
+bool fn1243_1002(word16 dx, word16 bx, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+//      fn1243_0FEE
+// MayUse:  bx:[0..15] ds:[0..15] dx:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1002_entry:
+l1243_1002:
+	Mem29[1243:1059:byte] = 0<8>
+	word16 di_113 = 1<16>
+	word16 cx_120 = CONVERT(Mem29[ds:0x88<16>:byte], byte, uint16)
+l1243_1013:
+	word16 di_38 = di_113 + 0<16>
+	branch bx <u Mem36[ds:di_113 + 0x89<16>:word16] l1243_1043
+l1243_1043:
+l1243_101D:
+	branch bx >u Mem36[ds:di_38 + 0x8A<16>:word16] l1243_1045
+l1243_1045:
+l1243_1027:
+	branch dx <u Mem36[ds:di_38 + 0x8C<16>:word16] l1243_1047
+l1243_1047:
+l1243_1031:
+	branch dx >u Mem36[ds:di_38 + 0x8E<16>:word16] l1243_1049
+l1243_103B:
+	Mem71[1243:1059:byte] = 1<8>
+l1243_1049:
+	di_113 = di_113 + 8<16>
+	cx_120 = cx_120 - 1<16>
+	branch cx_120 != 0<16> l1243_1013
+l1243_104B:
+	bool C_164
+	branch Mem77[1243:1059:byte] == 0<8> l1243_1056
+l1243_1056:
+	C_164 = false
+l1243_1053:
+	C_164 = true
+l1243_1057:
+	return C_164
+fn1243_1002_exit:
+
+
+void fn1243_105A(byte ah, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0623
+// MayUse:  ax:[8..15] ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_105A_entry:
+	word16 ax
+	byte ah_37 = SLICE(ax, byte, 8)
+l1243_105A:
+	word16 bx_30 = Mem28[ds:0x21<16>:word16]
+	word16 dx_32 = Mem28[ds:0x23<16>:word16]
+	word16 ax_38 = SEQ(ah_37, 0<8>)
+	fn1243_13AD(ax_38, dx_32 + 0x1E<16>, bx_30 + 0xF<16>, es)
+	fn1243_13AD(ax_38, dx_32 + 0x1F<16>, bx_30 + 0xF<16>, es)
+	return
+fn1243_105A_exit:
+
+
+bool fn1243_1074(word16 cx, word16 dx, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  cx:[0..15] ds:[0..15] dx:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1074_entry:
+l1243_1074:
+	branch dx <u Mem28[ds:0x80<16>:word16] l1243_1094
+l1243_107C:
+	branch dx >u Mem28[ds:0x82<16>:word16] l1243_1094
+l1243_1083:
+	branch cx <u Mem28[ds:0x84<16>:word16] l1243_1094
+l1243_108A:
+	branch cx >u Mem28[ds:0x86<16>:word16] l1243_1094
+l1243_1094:
+	return false
+l1243_1091:
+	return true
+fn1243_1074_exit:
+
+
+bool fn1243_1097(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1097_entry:
+l1243_1097:
+	Mem29[1243:10FF:byte] = 0<8>
+	word16 di_119 = 0<16>
+	word16 dx_34 = Mem29[ds:0x21<16>:word16]
+	word16 bx_36 = Mem29[ds:0x23<16>:word16]
+	word16 cx_126 = CONVERT(Mem29[ds:0x2BB<16>:byte], byte, uint16)
+l1243_10B6:
+	word16 di_44 = di_119 + 1<16>
+	branch bx_36 + 0xF<16> <u Mem41[ds:di_119 + 0x2BC<16>:word16] - 0xF<16> l1243_10E9
+l1243_10E9:
+l1243_10C3:
+	branch bx_36 + 0xF<16> >u Mem41[ds:di_44 + 0x2BD<16>:word16] l1243_10EB
+l1243_10EB:
+l1243_10CD:
+	branch dx_34 + 0x10<16> <u Mem41[ds:di_44 + 0x2BF<16>:word16] l1243_10ED
+l1243_10ED:
+l1243_10D7:
+	branch dx_34 + 0x10<16> >u Mem41[ds:di_44 + 0x2C1<16>:word16] l1243_10EF
+l1243_10E1:
+	Mem77[1243:10FF:byte] = 1<8>
+l1243_10EF:
+	di_119 = di_119 + 8<16>
+	cx_126 = cx_126 - 1<16>
+	branch cx_126 != 0<16> l1243_10B6
+l1243_10F1:
+	bool C_170
+	branch Mem83[1243:10FF:byte] == 0<8> l1243_10FC
+l1243_10FC:
+	C_170 = false
+l1243_10F9:
+	C_170 = true
+l1243_10FD:
+	return C_170
+fn1243_1097_exit:
+
+
+void fn1243_1100(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1100_entry:
+l1243_1100:
+	word16 di_171 = 0<16>
+	word16 dx_33 = Mem28[ds:0x21<16>:word16]
+	word16 bx_35 = Mem28[ds:0x23<16>:word16]
+	word16 cx_178 = CONVERT(Mem28[ds:0x26A<16>:byte], byte, uint16)
+l1243_1118:
+	word16 di_42 = di_171 + 1<16>
+	branch bx_35 + 0xF<16> <u Mem28[ds:di_171 + 0x26B<16>:word16] l1243_1144
+l1243_1144:
+l1243_1122:
+	branch bx_35 + 0xF<16> >u Mem28[ds:di_42 + 0x26C<16>:word16] l1243_1146
+l1243_1146:
+l1243_112C:
+	branch dx_33 + 0x10<16> <u Mem28[ds:di_42 + 0x26E<16>:word16] l1243_1148
+l1243_1148:
+l1243_1136:
+	branch dx_33 + 0x10<16> >u Mem28[ds:di_42 + 0x270<16>:word16] l1243_114A
+l1243_114A:
+	di_171 = di_171 + 8<16>
+	cx_178 = cx_178 - 1<16>
+	branch cx_178 != 0<16> l1243_1118
+l1243_114C:
+l1243_1140:
+l1243_114F:
+	Mem84[ds:0x1D<16>:word16] = Mem28[1243:1379:word16]
+	Mem96[1243:1378:byte] = 0x90<8>
+	Mem98[1243:1379:byte] = 0x90<8>
+	Mem100[1243:137A:byte] = 0x90<8>
+	byte al_101 = Mem100[ds:0<16>:byte]
+	byte al_102 = al_101 + 0x16<8>
+	branch __daa(al_101 + 0x16<8>, &(al_101 + 0x16<8>)) l1243_1173
+l1243_1171:
+	al_102 = 0x99<8>
+l1243_1173:
+	Mem108[ds:0<16>:byte] = al_102
+	word16 dx_112 = Mem108[ds:di_42 + 0x26A<16>:word16]
+	Mem113[ds:di_42 + 0x26A<16>:word16] = 0<16>
+	Mem116[ds:di_42 + 0x26C<16>:word16] = 0<16>
+	fn1243_1345(dx_112, Mem116[ds:di_42 + 0x26E<16>:word16], 0x2CA8<16>, es, ds)
+	Mem136[1243:1378:byte] = 0xE8<8>
+	Mem139[1243:1379:word16] = Mem136[ds:0x1D<16>:word16]
+	Mem140[ds:di_42 + 0x26E<16>:word16] = 0<16>
+	Mem143[ds:di_42 + 0x270<16>:word16] = 0<16>
+l1243_11B4:
+	return
+fn1243_1100_exit:
+
+
+bool fn1243_11B6(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: C
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_11B6_entry:
+l1243_11B6:
+	bool C_181
+	Mem29[1243:1220:byte] = 0<8>
+	word16 cx_33 = CONVERT(Mem29[ds:0x179<16>:byte], byte, uint16)
+	branch cx_33 == 0<16> l1243_121D
+l1243_11C9:
+	word16 di_124 = 0<16>
+	word16 dx_37 = Mem29[ds:0x21<16>:word16]
+	word16 bx_39 = Mem29[ds:0x23<16>:word16]
+l1243_11DA:
+	word16 di_46 = di_124 + 1<16>
+	branch bx_39 + 0x1A<16> <u Mem44[ds:di_124 + 0x17A<16>:word16] l1243_120A
+l1243_120A:
+l1243_11E4:
+	branch bx_39 + 0x1A<16> >u Mem44[ds:di_46 + 0x17B<16>:word16] l1243_120C
+l1243_120C:
+l1243_11EE:
+	branch dx_37 + 0x10<16> <u Mem44[ds:di_46 + 0x17D<16>:word16] l1243_120E
+l1243_120E:
+l1243_11F8:
+	branch dx_37 + 0x10<16> >u Mem44[ds:di_46 + 0x17F<16>:word16] l1243_1210
+l1243_1202:
+	Mem79[1243:1220:byte] = 1<8>
+l1243_1210:
+	di_124 = di_124 + 8<16>
+	cx_33 = cx_33 - 1<16>
+	branch cx_33 != 0<16> l1243_11DA
+l1243_1212:
+	branch Mem85[1243:1220:byte] == 0<8> l1243_121D
+l1243_121D:
+	C_181 = false
+l1243_121A:
+	C_181 = true
+l1243_121E:
+	return C_181
+fn1243_11B6_exit:
+
+
+void fn1243_1221(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1221_entry:
+l1243_1221:
+	word16 cx_115 = Mem28[ds:0x490<16>:word16]
+	branch SLICE(cx_115, byte, 0) == 0<8> l1243_127F
+l1243_122B:
+	word16 di_112 = 0<16>
+l1243_122E:
+	word16 dx_37 = Mem36[ds:0x21<16>:word16]
+	word16 bx_38 = Mem36[ds:0x23<16>:word16]
+	word16 ax_40 = Mem36[ds:di_112 + 0x460<16>:word16]
+	branch bx_38 >u ax_40 + 0xF<16> l1243_127A
+l1243_1241:
+	branch bx_38 + 0x1F<16> <u ax_40 l1243_127A
+l1243_124B:
+	word16 ax_48 = Mem36[ds:di_112 + 0x45E<16>:word16]
+	branch dx_37 >u ax_48 + 0x17<16> l1243_127A
+l1243_1256:
+	branch dx_37 + 0x27<16> <u ax_48 l1243_127A
+l1243_1260:
+	Mem57[ds:0x40<16>:word16] = Mem36[ds:di_112 + 0x460<16>:word16]
+	Mem59[ds:0x3E<16>:word16] = Mem57[ds:di_112 + 0x45E<16>:word16]
+	Mem61[ds:0x2A<16>:byte] = Mem59[ds:di_112 + 0x462<16>:byte]
+	fn1243_0D7A(es, ds)
+l1243_127A:
+	di_112 = di_112 + 5<16>
+	cx_115 = cx_115 - 1<16>
+	branch cx_115 != 0<16> l1243_122E
+l1243_127F:
+	return
+fn1243_1221_exit:
+
+
+word16 fn1243_1281(word16 cx, word16 dx, selector es)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+//      fn1243_0623
+//      fn1243_06FC
+//      fn1243_07C6
+// MayUse:  cx:[0..15] dx:[0..15] es:[0..15]
+// LiveOut: ax
+// Trashed: SCZO ax Top
+// Preserved: bx cx dx sp
+fn1243_1281_entry:
+	byte cl_21 = SLICE(cx, byte, 0)
+l1243_1281:
+	byte cl_23 = cl_21 & 7<8> ^ 7<8>
+	word16 bx_20 = (cx >>u 3<16>) + dx *u 0x52<16>
+	byte ch_25 = 1<8> << cl_23
+	byte ah_27 = 3<8>
+l1243_129E:
+	__out<byte>(0x3CE<16>, 4<8>)
+	__out<byte>(0x3CF<16>, ah_27)
+	cl_23 = cl_23 << 1<8>
+	branch (Mem13[es:bx_20:byte] & ch_25) == 0<8> l1243_12B6
+l1243_12B3:
+	cl_23 = cl_23 | 1<8>
+l1243_12B6:
+	ah_27 = ah_27 - 1<8>
+	branch ah_27 >= 0<8> l1243_129E
+l1243_12BA:
+	return SEQ(ah_27, cl_23 & 0xF<8>)
+fn1243_1281_exit:
+
+
+void fn1243_12C3(byte al)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_1345
+//      fn1243_13AD
+// MayUse:  ax:[0..7]
+// LiveOut:
+// Trashed: SZO Top
+// Preserved: ax dx sp
+fn1243_12C3_entry:
+	word16 ax
+l1243_12C3:
+	__out<byte>(0x3CE<16>, 8<8>)
+	__out<byte>(0x3CF<16>, SLICE(ax, byte, 0))
+	return
+fn1243_12C3_exit:
+
+
+void fn1243_12D0(byte al)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_1345
+//      fn1243_13AD
+// MayUse:  ax:[0..7]
+// LiveOut:
+// Trashed: SZO Top
+// Preserved: ax dx sp
+fn1243_12D0_entry:
+	word16 ax
+l1243_12D0:
+	__out<byte>(0x3C4<16>, 2<8>)
+	__out<byte>(0x3C5<16>, SLICE(ax, byte, 0))
+	return
+fn1243_12D0_exit:
+
+
+word16 fn1243_12DD(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut: bx
+// Trashed: SCZO ax bp bx ch cl dh dl Top
+// Preserved: sp
+fn1243_12DD_entry:
+	word16 bx
+l1243_12DD:
+	branch Mem0[ds:0x490<16>:word16] != 8<16> l1243_12EA
+l1243_12EA:
+	byte ch_9
+	byte dh_10
+	byte dl_11
+	msdos_get_system_time(out ch_9, out dh_10, out dl_11)
+	Mem14[ds:0x27<16>:byte] = dh_10
+	branch dh_10 != Mem0[ds:0x27<16>:byte] l1243_12F9
+l1243_12F9:
+	branch (Mem14[ds:0x28<16>:byte] & 1<8>) == 0<8> l1243_1301
+l1243_1301:
+	Mem20[ds:0x490<16>:word16] = Mem14[ds:0x490<16>:word16] + 1<16>
+	word16 bx_21 = Mem20[ds:0x490<16>:word16]
+	word16 ax_28 = CONVERT(Mem20[ds:0x28<16>:byte] >>u 1<8> & 0x3F<8>, byte, uint16)
+	Mem33[ds:(bx_21 - 1<16>) *s 5<16> + 0x45E<16>:word16] = Mem20[ds:(ax_28 << 2<16>) + 0x30F<16>:word16]
+	Mem35[ds:(bx_21 - 1<16>) *s 5<16> + 0x460<16>:word16] = Mem33[ds:(ax_28 << 2<16>) + 0x30D<16>:word16]
+	Mem36[ds:(bx_21 - 1<16>) *s 5<16> + 0x462<16>:byte] = 2<8>
+	return (bx_21 - 1<16>) *s 5<16>
+l1243_1300:
+	return bx
+l1243_12F8:
+	return bx
+l1243_12E4:
+	Mem37[ds:0x29<16>:byte] = 8<8>
+	return bx
+fn1243_12DD_exit:
+
+
+void fn1243_1333(segptr32 ds_si, selector es)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+//      fn1243_0130
+//      fn1243_15B1
+//      fn1243_167F
+// MayUse:  es:[0..15] Sequence ds:si:[0..31]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bx dx si sp
+fn1243_1333_entry:
+	word16 si = SLICE(ds_si, word16, 0)
+	selector ds = SLICE(ds_si, selector, 16)
+l1243_1333:
+	fn1243_1345(Mem16[ds_si + 2<i16>:word16], Mem16[ds_si:word16], si + 4<i16>, es, ds)
+	return
+fn1243_1333_exit:
+
+
+void fn1243_1345(word16 dx, word16 bx, word16 si, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0130
+//      fn1243_1100
+//      fn1243_1333
+// MayUse:  bx:[0..15] ds:[0..15] dx:[0..15] es:[0..15] si:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_1345_entry:
+l1243_1345:
+	word16 bp_39 = dx *s 0x52<16> + (bx >>u 3<16>)
+l1243_1352:
+	word16 ax_44 = Mem34[ds:si:word16]
+	word16 si_45 = si + 2<i16>
+	branch ax_44 != 0xFFFF<16> l1243_135D
+l1243_135D:
+	word16 ax_49 = Mem34[ds:si_45:word16]
+	word16 si_174 = si_45 + 3<i16>
+	word16 cx_141 = CONVERT(Mem34[ds:si_45 + 2<i16>:byte], byte, uint16)
+l1243_1367:
+	Mem68[1243:13AC:byte] = Mem63[ds:si_174:byte]
+	word16 bp_132 = bp_39
+	si_174 = si_174 + 1<i16>
+	word16 cx_136 = ax_44
+l1243_1372:
+	word16 cx_129 = ax_49
+	bp_108 = bp_132
+l1243_1376:
+	word16 bp_108
+	byte al_93 = Mem90[ds:si_174:byte]
+	fn1243_12C3(al_93)
+	fn1243_12D0(0xFF<8>)
+	Mem115[es:bp_108:byte] = 0<8>
+	fn1243_12D0(Mem115[1243:13AC:byte])
+	Mem124[es:bp_108:byte] = al_93
+	si_174 = si_174 + 1<i16>
+	bp_108 = bp_108 + 1<16>
+	cx_129 = cx_241 - 1<16>
+	cx_241 = cx_129
+	branch cx_241 != 1<16> l1243_1376
+l1243_139A:
+	bp_132 = bp_132 + 0x52<16>
+	cx_136 = cx_240 - 1<16>
+	cx_240 = cx_136
+	branch cx_240 != 1<16> l1243_1372
+l1243_13A1:
+	cx_141 = cx_239 - 1<16>
+	cx_239 = cx_141
+	branch cx_239 != 1<16> l1243_1367
+l1243_13A5:
+	fn1243_12C3(0xFF<8>)
+	return
+fn1243_1345_exit:
+l1243_1358:
+	si = Mem34[ds:si_45:word16]
+
+
+void fn1243_13AD(word16 ax, word16 dx, word16 bx, selector es)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0130
+//      fn1243_105A
+// MayUse:  ax:[0..15] bx:[0..15] dx:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_13AD_entry:
+l1243_13AD:
+	word16 bp_36 = dx *s 0x52<16> + (bx >>u 3<16>)
+	byte dl_37 = 1<8>
+	word16 cx_40 = (bx & 7<16>) + 1<16>
+l1243_13C0:
+	dl_37 = __ror<byte,byte>(dl_37, 1<8>)
+	cx_40 = cx_40 - 1<16>
+	branch cx_40 != 0<16> l1243_13C0
+l1243_13C4:
+	fn1243_12C3(dl_37)
+	fn1243_12D0(0xFF<8>)
+	Mem69[es:bp_36:byte] = 0<8>
+	fn1243_12D0(SLICE(ax, byte, 0))
+	Mem75[es:bp_36:byte] = dl_37
+	fn1243_12C3(0xFF<8>)
+	return
+fn1243_13AD_exit:
+
+
+void fn1243_13E8(segptr32 ds_bx, word16 ax)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0130
+//      fn1243_167F
+// MayUse:  ax:[0..15] Sequence ds:bx:[0..31]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bx si sp
+fn1243_13E8_entry:
+	selector ds = SLICE(ds_bx, selector, 16)
+l1243_13E8:
+	Mem20[ds_bx:byte] = Mem13[ds:CONVERT(SLICE(ax >>u 0xC<16>, byte, 0), byte, uint16) + 0x2EB8<16>:byte]
+	Mem30[ds_bx + 1<16>:byte] = Mem24[ds:CONVERT(SLICE(ax << 4<16> >>u 0xC<16>, byte, 0), byte, uint16) + 0x2EB8<16>:byte]
+	Mem40[ds_bx + 2<16>:byte] = Mem34[ds:CONVERT(SLICE(ax << 8<16> >>u 0xC<16>, byte, 0), byte, uint16) + 0x2EB8<16>:byte]
+	Mem51[ds_bx + 3<16>:byte] = Mem44[ds:CONVERT(SLICE(ax, word4, 0), word4, uint16) + 0x2EB8<16>:byte]
+	return
+fn1243_13E8_exit:
+
+
+void fn1243_141E()
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+//      fn1243_0E85
+// MayUse: 
+// LiveOut:
+// Trashed: Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_141E_entry:
+l1243_141E:
+l1243_144A:
+	word16 cx_29 = 0x7777<16>
+l1243_144D:
+	cx_29 = cx_29 - 1<16>
+	branch cx_29 != 0<16> l1243_144D
+l1243_144F:
+	return
+fn1243_141E_exit:
+
+
+void fn1243_1451()
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_1463
+// MayUse: 
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax dx sp
+fn1243_1451_entry:
+l1243_1451:
+l1243_1456:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) != 0<8> l1243_1456
+l1243_145B:
+	branch (__in<byte>(0x3DA<16>) & 8<8>) == 0<8> l1243_145B
+l1243_1460:
+	return
+fn1243_1451_exit:
+
+
+void fn1243_1463()
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse: 
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax cx dx sp
+fn1243_1463_entry:
+l1243_1463:
+	byte ah_123 = 0<8>
+	word16 cx_16 = 6<16>
+l1243_146F:
+	fn1243_1451()
+	ah_123 = ah_123 + 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_123, 0x33<8>))
+	cx_16 = cx_16 - 1<16>
+	branch cx_16 != 0<16> l1243_146F
+l1243_1477:
+	byte ah_125 = 6<8>
+	word16 cx_30 = 6<16>
+l1243_147D:
+	fn1243_1451()
+	ah_125 = ah_125 - 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_125, 0x33<8>))
+	cx_30 = cx_30 - 1<16>
+	branch cx_30 != 0<16> l1243_147D
+l1243_1485:
+	byte ah_127 = 0<8>
+	word16 cx_44 = 4<16>
+l1243_148B:
+	fn1243_1451()
+	ah_127 = ah_127 + 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_127, 0x33<8>))
+	cx_44 = cx_44 - 1<16>
+	branch cx_44 != 0<16> l1243_148B
+l1243_1493:
+	byte ah_129 = 4<8>
+	word16 cx_58 = 4<16>
+l1243_1499:
+	fn1243_1451()
+	ah_129 = ah_129 - 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_129, 0x33<8>))
+	cx_58 = cx_58 - 1<16>
+	branch cx_58 != 0<16> l1243_1499
+l1243_14A1:
+	byte ah_131 = 0<8>
+	word16 cx_72 = 2<16>
+l1243_14A7:
+	fn1243_1451()
+	ah_131 = ah_131 + 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_131, 0x33<8>))
+	cx_72 = cx_72 - 1<16>
+	branch cx_72 != 0<16> l1243_14A7
+l1243_14AF:
+	byte ah_133 = 2<8>
+	word16 cx_86 = 2<16>
+l1243_14B5:
+	fn1243_1451()
+	ah_133 = ah_133 - 1<8>
+	__out<word16>(0x3C0<16>, SEQ(ah_133, 0x33<8>))
+	cx_86 = cx_86 - 1<16>
+	branch cx_86 != 0<16> l1243_14B5
+l1243_14BD:
+	return
+fn1243_1463_exit:
+
+
+void fn1243_14C1(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0130
+// MayUse:  ds:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di dx si sp
+fn1243_14C1_entry:
+l1243_14C1:
+	word16 bx_34 = 0x3821<16>
+	word16 cx_52 = CONVERT(Mem28[ds:0x3820<16>:byte], byte, uint16)
+l1243_14CC:
+	word16 ax_38 = Mem37[ds:bx_34:word16]
+	branch Mem37[ds:ax_38:word16] != 0xFFFF<16> l1243_14D7
+l1243_14D7:
+	Mem42[ds:ax_38:byte] = 0<8>
+	Mem43[ds:ax_38 + 4<i16>:byte] = 7<8>
+	Mem44[ds:ax_38 + 5<i16>:byte] = 7<8>
+	Mem45[ds:ax_38 + 6<i16>:byte] = 7<8>
+	Mem46[ds:ax_38 + 7<i16>:byte] = 7<8>
+l1243_14D5:
+l1243_14EA:
+	bx_34 = bx_34 + 2<16>
+	cx_52 = cx_52 - 1<16>
+	branch cx_52 != 0<16> l1243_14CC
+l1243_14EE:
+	return
+fn1243_14C1_exit:
+
+
+void fn1243_14F0(segptr32 ds_bx, byte al)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0130
+//      fn1243_04A1
+// MayUse:  ax:[0..7] Sequence ds:bx:[0..31]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bx si sp
+fn1243_14F0_entry:
+	word16 ax
+	selector ds = SLICE(ds_bx, selector, 16)
+	byte al_16 = SLICE(ax, byte, 0)
+l1243_14F0:
+	Mem20[ds_bx:byte] = Mem13[ds:CONVERT(al_16 >>u 4<8>, byte, uint16) + 0x2EB8<16>:byte]
+	Mem31[ds_bx + 1<16>:byte] = Mem24[ds:CONVERT(SLICE(ax, word4, 0), word4, uint16) + 0x2EB8<16>:byte]
+	return
+fn1243_14F0_exit:
+
+
+void fn1243_150E(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_04A1
+// MayUse:  ds:[0..15]
+// LiveOut:
+// Trashed: Top
+// Preserved: ax bp bx cx di ds dx si sp
+fn1243_150E_entry:
+l1243_150E:
+	msdos_set_interrupt_vector(9<8>, Mem31[ds:0x34<16>:segptr32])
+	msdos_character_input_without_echo()
+	Mem39[ds:0x3A<16>:byte] = 0<8>
+	msdos_set_interrupt_vector(9<8>, Mem41[ds:0x30<16>:segptr32])
+	return
+fn1243_150E_exit:
+
+
+void fn1243_15B1(selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_008E
+// MayUse:  cs:[0..15] ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO ax bx si Top
+// Preserved: ds sp
+fn1243_15B1_entry:
+	selector cs
+l1243_15B1:
+	Mem8[ds:0x1D<16>:word16] = Mem0[1243:1386:word16]
+	Mem10[1243:1386:word16] = 0x3EB<16>
+	fn1243_1333(SEQ(cs, 0x1730<16>), es)
+	fn1243_1333(SEQ(cs, 0x189F<16>), es)
+	fn1243_1333(SEQ(cs, 0x1A71<16>), es)
+	fn1243_1333(SEQ(cs, 0x1B00<16>), es)
+	fn1243_1333(SEQ(cs, 0x1B96<16>), es)
+	fn1243_1333(SEQ(cs, 0x1C2C<16>), es)
+	fn1243_1333(SEQ(cs, 0x1C98<16>), es)
+	fn1243_1333(SEQ(cs, 0x212A<16>), es)
+	fn1243_1333(SEQ(cs, 0x2886<16>), es)
+	fn1243_1333(SEQ(cs, 0x2EF6<16>), es)
+	fn1243_1333(SEQ(cs, 0x33C2<16>), es)
+	fn1243_1333(SEQ(cs, 0x3C3E<16>), es)
+	fn1243_1333(SEQ(cs, 0x4B95<16>), es)
+	fn1243_1333(SEQ(cs, 0x6032<16>), es)
+	fn1243_1333(SEQ(cs, 0x6CE7<16>), es)
+	fn1243_1333(SEQ(cs, 0x6E48<16>), es)
+	fn1243_1333(SEQ(cs, 0x6F74<16>), es)
+	fn1243_1333(SEQ(cs, 0x6FAD<16>), es)
+	fn1243_1333(SEQ(cs, 0x7151<16>), es)
+	fn1243_1333(SEQ(cs, 0x74C3<16>), es)
+	Mem167[1243:1386:word16] = Mem18[ds:0x1D<16>:word16]
+	return
+fn1243_15B1_exit:
+
+
+void fn1243_166D(selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_008E
+// MayUse:  ds:[0..15]
+// LiveOut:
+// Trashed: SZO ah bx cx dx Top
+// Preserved: sp
+fn1243_166D_entry:
+l1243_166D:
+	word16 cx_17 = Mem0[ds:0x9DF0<16>:word16]
+	word16 bx_15 = 0x9DF2<16>
+l1243_1674:
+	msdos_display_string(SEQ(ds, Mem0[ds:bx_15:word16]))
+	bx_15 = bx_15 + 2<16>
+	cx_17 = cx_17 - 1<16>
+	branch cx_17 != 0<16> l1243_1674
+l1243_167E:
+	return
+fn1243_166D_exit:
+
+
+void fn1243_167F(word16 cx, word16 bx, selector es, selector ds)
+// stackDelta: 0; fpuStackDelta: 0; fpuMaxParam: -1
+
+// Called from:
+//      fn1243_0000
+// MayUse:  bx:[0..15] cs:[0..15] cx:[0..15] ds:[0..15] es:[0..15]
+// LiveOut:
+// Trashed: SCZO Top
+// Preserved: ax bp bx cx di ds dx es si sp
+fn1243_167F_entry:
+	selector cs
+l1243_167F:
+	fn1243_0F1B()
+	bios_video_set_all_palette_registers(bx, cx, cs, 0x1719<16>)
+	fn1243_13E8(SEQ(ds, 0xD<16>), Mem38[ds:0x13<16>:word16])
+	Mem53[ds:7<16>:word16] = 0x6353<16>
+	Mem55[ds:9<16>:word16] = 0x726F<16>
+	Mem57[ds:0xB<16>:word16] = 0x2065<16>
+	branch Mem57[ds:0xD<16>:byte] != 0x30<8> l1243_16CD
+l1243_16B3:
+	Mem62[ds:0xD<16>:byte] = 0x20<8>
+	branch Mem62[ds:0xE<16>:byte] != 0x30<8> l1243_16CD
+l1243_16BE:
+	Mem66[ds:0xE<16>:byte] = 0x20<8>
+	branch Mem66[ds:0xF<16>:byte] != 0x30<8> l1243_16CD
+l1243_16C9:
+	Mem70[ds:0xF<16>:byte] = 0x20<8>
+l1243_16CD:
+	msdos_display_string(SEQ(ds, 7<16>))
+	Mem78[ds:0x1D<16>:word16] = Mem76[1243:1386:word16]
+	Mem80[1243:1386:word16] = 0x3EB<16>
+	fn1243_1333(SEQ(cs, 0x7664<16>), es)
+	fn1243_1333(SEQ(cs, 0x798E<16>), es)
+	fn1243_1333(SEQ(cs, 0x7C4D<16>), es)
+	fn1243_1333(SEQ(cs, 0x7DA7<16>), es)
+	fn1243_1333(SEQ(cs, 0x80F1<16>), es)
+	Mem133[1243:1386:word16] = Mem89[ds:0x1D<16>:word16]
+	return
+fn1243_167F_exit:
+
+

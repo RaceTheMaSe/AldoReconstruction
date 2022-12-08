@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Aldo",
+      "program": "${workspaceFolder}/build/AldoExtract",
+      "args": ["/media/max/Daten/Spiele/Alte/ALDO/ALDO.EXE"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "makeProject",
+    },
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Aldo 2",
+      "program": "${workspaceFolder}/build/AldoExtract",
+      "args": ["/media/max/Daten/Spiele/Alte/ALDO2/ALDO2.EXE"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "makeProject",
+    },
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Aldo SDL",
+      "program": "${workspaceFolder}/build/AldoSdl",
+      "args": ["/media/max/Daten/Spiele/Alte/ALDO/ALDO.EXE"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "makeProjectSdl",
+    },
+    {
+      "type": "lldb",
+      "request": "launch",
+      "name": "Aldo2 SDL",
+      "program": "${workspaceFolder}/build/AldoSdl",
+      "args": ["/media/max/Daten/Spiele/Alte/ALDO2/ALDO2.EXE"],
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "makeProjectSdl",
+    }
+  ]
+}
