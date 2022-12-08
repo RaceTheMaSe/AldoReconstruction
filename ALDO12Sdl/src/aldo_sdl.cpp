@@ -246,8 +246,10 @@ void staticScene() // redraw every frame
 			drawRectangle(p.pos+position(i*40,0),game.data.platform);
   SDL_SetRenderTarget(renderer,laddersTex);
 	for(const auto& l:lvl.ladders)
-		for(size_t i=0;i<l.numOfStruts;++i)
-			drawRectangle(l.pos+position(0,i*12),game.data.ladder);
+		for(size_t i=0;i<l.numOfStruts;++i) {
+			position a = l.pos+position(0,i*12);
+			drawRectangle(a,game.data.ladder);
+			}
   SDL_SetRenderTarget(renderer,surfaceTex);
 	for(const auto& c:lvl.chests)
 		drawRectangle(c.pos,game.data.chest);

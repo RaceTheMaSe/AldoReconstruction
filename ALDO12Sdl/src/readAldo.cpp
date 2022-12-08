@@ -1,7 +1,7 @@
 #include "readAldo.h"
-#include "SDL_image.h"
-#include "SDL_render.h"
-#include "SDL_surface.h"
+#include "SDL2/SDL_image.h"
+#include "SDL2/SDL_render.h"
+#include "SDL2/SDL_surface.h"
 #include <cctype>
 #include <cstring>
 #include <map>
@@ -1040,16 +1040,3 @@ int readAndExtractAldoFiles(const char* filename, struct gameData& target, SDL_R
   fprintf(stderr,"Read successfully\n");
 	return 0;
 }
-
-// #ifndef ALDO_IMPORT
-// int main(int argc, char *argv[])
-// {
-//   struct levels lvls;
-//   if (argc != 2) {
-// 		fprintf(stderr, "Please specify input file\n");
-// 		return 1;
-// 	}
-
-//   return readAndExtractAldoFiles(argv[1],lvls);
-// }
-// #endif

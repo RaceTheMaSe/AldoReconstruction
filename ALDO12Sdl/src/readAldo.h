@@ -1,5 +1,5 @@
 #pragma once
-#include "SDL_render.h"
+#include "SDL2/SDL_render.h"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -7,10 +7,10 @@
 struct position {
   position() {}
   position(uint16_t r, uint16_t d) : right(r), down(d) {}
-  position operator+(position&& rhs) { 
+  position operator+(position&& rhs) const { 
     position p;
-    right+=rhs.right;
-    down +=rhs.down;
+    p.right+=this->right; p.right+=rhs.right;
+    p.down +=this->down; p.down+=rhs.down;
     return p;
     }
   position operator+(position& rhs) { 
