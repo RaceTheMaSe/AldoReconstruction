@@ -178,6 +178,14 @@ enum moveStateMask {
 	MS_ORIENTATION_RIGHT = 0x80
 };
 
+struct color {
+  color(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha) : r(red), g(green), b(blue), a(alpha) {}
+  uint8_t r;
+  uint8_t g;
+  uint8_t b;
+  uint8_t a;
+};
+
 struct graphicPositioned readImage(FILE* image, long fileOffset, const char* filename, bool hasPositionInfo, int sizeX, int sizeY, int numColorsOverride, int aldoVersion, SDL_Renderer* renderer);
 
 struct graphicPositioned {
@@ -210,7 +218,7 @@ struct graphic {
   }
   void load(FILE* binary, SDL_Renderer* rend) {
     renderer = rend;
-    struct graphicPositioned temp = readImage(binary, originalAddress, "tmp.png", false, dim.height, dim.width, 0, 1, renderer);
+    struct graphicPositioned temp = readImage(binary, originalAddress, "tmp", false, dim.height, dim.width, 0, 1, renderer);
     tex = temp.tex;
     dim = temp.dim;
   }

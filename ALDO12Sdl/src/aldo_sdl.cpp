@@ -47,6 +47,7 @@ bool inputActive=true;
 struct game game;
 const char* font_path = "/usr/share/fonts/truetype/freefont/FreeMono.ttf"; // linux and maybe ubuntu specific location
 
+SDL_Rect pRect={};
 /*
 - x, y: upper left corner.
 - texture, rect: outputs.
@@ -331,7 +332,26 @@ uint32_t readPixel(position pos, SDL_Texture* from) // FIXME: this is essential 
   SDL_SetRenderTarget (renderer,from);
   SDL_RenderReadPixels(renderer,&where,0,&pixel,1);
   SDL_SetRenderTarget (renderer,currRt);
-  return pixel;
+	
+#ifdef DEBUG_BUILD
+	uint8_t r=0;
+	uint8_t g=0;
+	uint8_t b=0;
+	uint8_t a=0;
+	r=pixel & 0xFF000000 >> 24;
+	g=pixel & 0x00FF0000 >> 16;
+	b=pixel & 0x0000FF00 >> 8;
+	a=pixel & 0x000000FF >> 0;
+	fprintf(stderr,"%i %i %i %i\n",r,g,b,a);
+	uint8_t gr,gg,gb,ga;
+	SDL_GetRenderDrawColor(renderer,&gr,&gg,&gb,&ga);
+	SDL_SetRenderDrawColor(renderer,255,0,255,255);
+	pRect.x=pos.right;
+	pRect.y=pos.down;
+	SDL_RenderDrawRect(renderer,&pRect);
+	SDL_SetRenderDrawColor(renderer,gr,gg,gb,ga);
+#endif
+  return pixel != 0 ? 0x3 : 0x0;
 }
 
 bool isOutsideSink(const barrelSink& s, const barrel& b)
@@ -975,6 +995,8 @@ int init()
   windowRect.h = height_;
   windowRect.w = width_;
 
+	pRect.h=1;
+	pRect.w=1;
   // insane stuff
   srand(666);
   if(fullscreen)
@@ -1016,10 +1038,16 @@ void composeAndRender()
   SDL_RenderPresent(renderer);
 }
 
+void drawBackground(color c)
+{
+	SDL_SetRenderDrawColor(renderer,c.r,c.g,c.b,c.a);
+	SDL_RenderDrawRect(renderer,&windowRect);
+}
+
 int main(int argc, char** argv) {
   if(argc<2)
   {
-    fprintf(stderr,"Usage: aldo_sdl <numOfBarrel> <full-path-to-aldo(1/2).exe> \n");
+    fprintf(stderr,"Usage: AldoSdl [numOfBarrel] [full-path-to-aldo(1/2).exe] \n");
     exit(0);
   }
   int returnCode = init();
@@ -1059,10 +1087,10 @@ int main(int argc, char** argv) {
       case GS_INTRO:     renderIntroScreen(); break;
       case GS_INTROTEXT: renderIntroText();   break;
       case GS_GAME:
-        if(game.levelRound==0) // HACK
-          SDL_SetRenderDrawColor(renderer,160,160,160,255);
+        if(game.levelRound==0) // HACK to emulate the different color palettes used between first and consecutive rounds
+					drawBackground(color(160,160,160,255));
         else
-          SDL_SetRenderDrawColor(renderer,0,0,0,255);
+					drawBackground(color(0,0,0,255));
         staticScene();
         SDL_SetRenderTarget(renderer,dynamicTex);
         gameLoop();

@@ -52,6 +52,8 @@ if(WIN32)
 endif()
 
 target_link_libraries(${PROJECT_NAME} ${PNG_LIBRARY_RELEASE} ${ZLIB_LIBRARY_RELEASE} ${SDL2_LIBRARIES} SDL2_image GL GLU SDL2_ttf)
+ # debug compile option
+target_compile_options(${PROJECT_NAME} PRIVATE -g)
 
 # installation
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
