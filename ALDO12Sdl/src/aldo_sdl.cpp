@@ -105,7 +105,7 @@ void processEvents()
   keyboardState = SDL_GetKeyboardState(&numOfKeys);
 }
 
-static void processInput()
+void processInput()
 {
   if(inputActive) // barrier to prevent aldo bug that key is infinately pressed when active during level transition
   {
@@ -308,7 +308,7 @@ bool isOnLadder(position& pos)
   for(const auto& l:ladders)
   {
     if(pos.right > l.pos.right && pos.right < l.pos.right + l.dim.width && // FIXME: check again what is x and what is y
-       pos.down > l.pos.down && pos.down < l.pos.down + l.dim.height)
+       pos.down  > l.pos.down  && pos.down  < l.pos.down  + l.dim.height)
       return true;
   }
 	return false;
@@ -320,29 +320,32 @@ bool isOnLadderAldo()
   return isOnLadder(midBottomAldo);
 }
 
-uint32_t readPixel(position pos, SDL_Texture* from) // FIXME: this is essential to get right ... aldo relies on reading the color channels that contain collidable geometry - so best would be to keep that data in system memory and not read from gpu memory to avoid the data transfer
+uint32_t readPixel(position pos) // FIXME: this is essential to get right ... aldo relies on reading the color channels that contains collidable geometry - so best would be to keep that data in system memory and not read from gpu memory to avoid the data transfer
+// FIXME: rewrite to read from surface and ladder texture and return those two channels encoded in bits 0 and 1 ... zero == surface, 1 == ladder
 {
   SDL_Rect where;
   where.x=pos.right;
   where.y=pos.down;
   where.h=1;
   where.w=1;
-  uint32_t pixel;
+  uint32_t pixelSurface=0,pixelLadder=0;
   SDL_Texture* currRt = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget (renderer,from);
-  SDL_RenderReadPixels(renderer,&where,0,&pixel,1);
+  SDL_SetRenderTarget (renderer,surfaceTex);
+  SDL_RenderReadPixels(renderer,&where,0,&pixelSurface,1);
+	SDL_SetRenderTarget (renderer,laddersTex);
+  SDL_RenderReadPixels(renderer,&where,0,&pixelLadder,1);
   SDL_SetRenderTarget (renderer,currRt);
-	
+	uint8_t asurface=0,aladder=0;
+	asurface=pixelSurface & 0x000000FF >> 0;
+	aladder =pixelLadder  & 0x000000FF >> 0;
 #ifdef DEBUG_BUILD
 	uint8_t r=0;
 	uint8_t g=0;
 	uint8_t b=0;
-	uint8_t a=0;
-	r=pixel & 0xFF000000 >> 24;
-	g=pixel & 0x00FF0000 >> 16;
-	b=pixel & 0x0000FF00 >> 8;
-	a=pixel & 0x000000FF >> 0;
-	fprintf(stderr,"%i %i %i %i\n",r,g,b,a);
+	r=pixelSurface & 0xFF000000 >> 24;
+	g=pixelSurface & 0x00FF0000 >> 16;
+	b=pixelSurface & 0x0000FF00 >> 8;
+	fprintf(stderr,"%i %i %i %i\n",r,g,b,asurface);
 	uint8_t gr,gg,gb,ga;
 	SDL_GetRenderDrawColor(renderer,&gr,&gg,&gb,&ga);
 	SDL_SetRenderDrawColor(renderer,255,0,255,255);
@@ -351,7 +354,10 @@ uint32_t readPixel(position pos, SDL_Texture* from) // FIXME: this is essential 
 	SDL_RenderDrawRect(renderer,&pRect);
 	SDL_SetRenderDrawColor(renderer,gr,gg,gb,ga);
 #endif
-  return pixel != 0 ? 0x3 : 0x0;
+	uint32_t result = 0;
+	asurface != 0 ? result=asurface | 0x1 : result=asurface | 0x0;
+	aladder  != 0 ? result=aladder  | 0x1 : result=aladder  | 0x0;
+  return result;
 }
 
 bool isOutsideSink(const barrelSink& s, const barrel& b)
@@ -372,12 +378,12 @@ void movementSolidGround()
 	auto& aldo = game.aldo;
 	if(game.input.keySpace == false)
 	{
-		uint8_t rp = readPixel(aldo.pos+position(aldo.bottomCenter.right-1,aldo.bottomCenter.down),surfaceTex) & 0x3;
-		if(rp==3)
+		uint8_t rp = readPixel(aldo.pos+position(aldo.bottomCenter.right-1,aldo.bottomCenter.down)) & 0x3;
+		if(rp==0x3)
 			animUpdateLeftRight();
 		else if(rp==0 &&
-           (readPixel(aldo.pos+position(aldo.bottomCenter.right-3,aldo.bottomCenter.down),surfaceTex) & 0x3)==0 &&
-           (readPixel(aldo.pos+position(aldo.bottomCenter.right+1,aldo.bottomCenter.down),surfaceTex) & 0x3)==0)
+           (readPixel(aldo.pos+position(aldo.bottomCenter.right-3,aldo.bottomCenter.down)) & 0x3)==0 &&
+           (readPixel(aldo.pos+position(aldo.bottomCenter.right+1,aldo.bottomCenter.down)) & 0x3)==0)
 		{
 			aldo.state = MS_FALL;
 			return;
@@ -473,7 +479,7 @@ startFall:
 				int resultHeight = verticalChange;
 				do
 				{
-					if(readPixel(aldo.pos+position(15,1+resultHeight),surfaceTex) & 0x3) // probably wrong offset
+					if(readPixel(aldo.pos+position(15,1+resultHeight)) & 0x3) // probably wrong offset
 					{
 						game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
 						goto startFall;
@@ -493,9 +499,9 @@ void movementInAir()
 	auto& aldo = game.aldo;
 	game.aldo.jumpTime++;
   // if collision with ground, stop fall
-	if(readPixel(aldo.pos+aldo.bottomCenter+position(-2,0),surfaceTex) & 0x3 ||
-     readPixel(aldo.pos+aldo.bottomCenter               ,surfaceTex) & 0x3 ||
-     readPixel(aldo.pos+aldo.bottomCenter+position(2,0) ,surfaceTex) & 0x3)
+	if(readPixel(aldo.pos+aldo.bottomCenter+position(-2,0)) & 0x3 ||
+     readPixel(aldo.pos+aldo.bottomCenter               ) & 0x3 ||
+     readPixel(aldo.pos+aldo.bottomCenter+position(2,0) ) & 0x3)
 	{
 		game.aldo.jumpTime = 0;
 		if(game.input.keyRight==false)
@@ -537,7 +543,7 @@ bool collisionCheckBarrels()
 	const auto& apos = game.aldo.pos;
 	for(const auto& b:game.barrels)
 	{
-		if((apos.down + 4  <= b.pos.down + b.dim.width  + b.off.y && apos.down + 27 >= b.pos.down + b.off.y ) &&
+		if((apos.down  +  4 <= b.pos.down  + b.dim.width  + b.off.y && apos.down  + 27 >= b.pos.down  + b.off.y) &&
 		   (apos.right + 14 <= b.pos.right + b.dim.height + b.off.x && apos.right + 24 >= b.pos.right + b.off.x))
 			return true;
 	}
@@ -552,7 +558,7 @@ bool collisionCheckChest()
     // aldo graphic is e.g. 32x32, chest 16x16 ... then each of those graphics has an inner rectangle thats used for collision check, like from 4 to 27 in width
     // so pixel perfect hard coded collision check here ...
     // an improvement and alteration would be to do pixel perfect collsion checks for those graphics - the processor would be fast enough
-		if((a.pos.down + a.chestOff.left >= c.pos.down && a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width) &&
+		if((a.pos.down  + a.chestOff.left >= c.pos.down  && a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width) &&
 		   (a.pos.right + a.chestOff.top  >  c.pos.right && a.pos.down + a.chestOff.top  <= c.pos.down + c.dim.height))
 			return true;
 	}
@@ -566,7 +572,7 @@ bool collisionCheckGems()
 	for(size_t i=0;i<gems.size();)
 	{
 		const auto& g=gems[i];
-		if((a.pos.down + a.dim.width /2 <= g.pos.down + g.dim.width  && a.pos.down + a.dim.width /2 >= g.pos.down + g.dim.width) &&
+		if((a.pos.down  + a.dim.width /2 <= g.pos.down  + g.dim.width  && a.pos.down  + a.dim.width /2 >= g.pos.down  + g.dim.width) &&
 		   (a.pos.right + a.dim.height/2 <= g.pos.right + g.dim.height && a.pos.right + a.dim.height/2 >= g.pos.right + g.dim.height))
 		{
 			gems.erase(gems.begin()+i);
@@ -731,13 +737,13 @@ void gameLoop()
 						b.state=BMS_UNKNOWN; // what about after spawning?
 					else 
 					{
-						uint8_t rp = readPixel(b.pos+position(9,b.dim.height),surfaceTex) & 0x3;
+						uint8_t rp = readPixel(b.pos+position(9,b.dim.height)) & 0x3;
 						if(rp != 1 || rp!= 3) // 2 seems to be the layer of solids probably
 						{
-							uint8_t rp2 = readPixel(b.pos+position(11,b.dim.height),surfaceTex) & 0x3;
+							uint8_t rp2 = readPixel(b.pos+position(11,b.dim.height)) & 0x3;
 							if(rp2==1 || rp2==3)
 								goto moveOn;
-							uint8_t rp3 = readPixel(b.pos+position(13,b.dim.height),surfaceTex) & 0x3;
+							uint8_t rp3 = readPixel(b.pos+position(13,b.dim.height)) & 0x3;
 							if(rp3==1 || rp3==3)
 								goto moveOn;
 							b.state=BMS_FALLING; //BS_FALLING; // not sure of 0x2 is falling
@@ -747,7 +753,7 @@ void gameLoop()
 moveOn:
 							if(b.state&BMS_DIR_MASK) // right
 							{
-								if(readPixel(b.pos+position(0,8),surfaceTex) == 1 || readPixel(b.pos+position(-1,8),surfaceTex) == 1 ||
+								if(readPixel(b.pos+position(0,8)) == 0x1 || readPixel(b.pos+position(-1,8)) == 0x1 ||
 								   b.state&BMS_DIR_MASK)
                 {
                 b.state^=(BMS_DIR_MASK | BMS_DIR_TWO);
@@ -756,7 +762,7 @@ moveOn:
 							}
 							else
 							{
-								if(readPixel(b.pos+position(14,8),surfaceTex) == 1 || readPixel(b.pos+position(15,8),surfaceTex) == 1 ||
+								if(readPixel(b.pos+position(14,8)) == 0x1 || readPixel(b.pos+position(15,8)) == 0x1 ||
 								   b.state&(BMS_DIR_MASK|BMS_DIR_TWO)) // FIXME: probably not right
                 {
                 b.state^=(BMS_DIR_MASK | BMS_DIR_TWO);
@@ -768,11 +774,11 @@ moveOn:
 				}
 				else if(b.state&BMS_FALLING) // BS_GROUND_LEFT
 				{
-					uint8_t rp = readPixel(b.pos+position(9,b.dim.height),surfaceTex) & 0x3;
+					uint8_t rp = readPixel(b.pos+position(9,b.dim.height)) & 0x3;
 					if(rp != 0x1 || rp != 0x3)
 					{
-						uint8_t rp2 = readPixel(b.pos+position(11,b.dim.height),surfaceTex) & 0x3;
-						uint8_t rp3 = readPixel(b.pos+position(13,b.dim.height),surfaceTex) & 0x3;
+						uint8_t rp2 = readPixel(b.pos+position(11,b.dim.height)) & 0x3;
+						uint8_t rp3 = readPixel(b.pos+position(13,b.dim.height)) & 0x3;
 						if(!(rp2 == 0x1 || rp2 == 0x3) && !(rp2 == 0x1 || rp2 == 0x3))
 							b.pos.down+=2;
 					}
@@ -790,7 +796,7 @@ moveOn:
 					if(!isOnLadder(b.pos))
 					{
 						b.pos.right-=2;
-						if(readPixel(b.pos+position(11,11),surfaceTex)!=0x1)
+						if(readPixel(b.pos+position(11,11))!=0x1)
 							b.state = (BMS_UNKNOWN4 | BMS_FALLING); //BS_WHATEVER;
 						else
 						{
@@ -873,12 +879,12 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and 
 		
 		if(aldo.state & (MS_ORIENTATION_RIGHT | MS_LADDERDOWN)) // sliding of a ledge
 		{
-			if((readPixel(aldo.pos+position(18,game.aldo.dim.height),surfaceTex) & 0x3) != 1 && 
-         (readPixel(aldo.pos+position(19,game.aldo.dim.height),surfaceTex) & 0x3) != 1)
+			if((readPixel(aldo.pos+position(18,game.aldo.dim.height)) & 0x3) != 0x1 && 
+         (readPixel(aldo.pos+position(19,game.aldo.dim.height)) & 0x3) != 0x1)
 			{
-				if((readPixel(aldo.pos+position(-2,game.aldo.dim.height),surfaceTex) & 0x3) != 1)
+				if((readPixel(aldo.pos+position(-2,game.aldo.dim.height)) & 0x3) != 0x1)
 				{
-					if((readPixel(aldo.pos+position(-3,game.aldo.dim.height),surfaceTex) & 0x3) != 1)
+					if((readPixel(aldo.pos+position(-3,game.aldo.dim.height)) & 0x3) != 0x1)
 						aldo.pos.right-=2;
 					else
 						aldo.pos.right+=2;
@@ -889,7 +895,7 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and 
 		}
 		// moved bound check to always be run, as there can be situations, like in aldo3 when spawned at the border, you can walk off the platform and break the game by falling through the floor and with a buffer overflow land on the top platform unable to interact with objects, so basically half-dead until time is up
 		game.aldo.pos.right = std::max((int16_t)0,std::min(width_  ,game.aldo.pos.right));
-		game.aldo.pos.down = std::max((int16_t)0,std::min(height_ ,game.aldo.pos.down));
+		game.aldo.pos.down  = std::max((int16_t)0,std::min(height_ ,game.aldo.pos.down ));
 		
     animAldo(aldoAnim);
 		animBarrels();
