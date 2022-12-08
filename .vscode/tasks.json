@@ -4,7 +4,7 @@
       {
           "label": "makeProject",
           "type": "shell",
-          "command": "/usr/bin/cmake --build ${workspaceRoot}/build --config Debug --target AldoExtract -- -j8",
+          "command": "/usr/bin/cmake --build ${workspaceRoot}/ALDO12Sdl/build --config Debug --target AldoExtract -- -j8",
           "problemMatcher": [],
           "group": {
               "kind": "build",
@@ -14,7 +14,7 @@
       {
         "label": "makeProjectSdl",
         "type": "shell",
-        "command": "/usr/bin/cmake --build ${workspaceRoot}/build --config Debug --target AldoSdl -- -j8",
+        "command": "/usr/bin/cmake --build ${workspaceRoot}/ALDO12Sdl/build --config Debug --target AldoSdl -- -j8",
         "problemMatcher": [],
         "group": {
             "kind": "build",

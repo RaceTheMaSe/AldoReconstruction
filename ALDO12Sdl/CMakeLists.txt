@@ -1,5 +1,4 @@
 cmake_minimum_required(VERSION 3.16)
-#set(CMAKE_TOOLCHAIN_FILE C:/workspace/workprojects/vcpkg/scripts/buildsystems/vcpkg.cmake CACHE STRING "Vcpkg toolchain file")
 project(AldoExtract LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS ON)
