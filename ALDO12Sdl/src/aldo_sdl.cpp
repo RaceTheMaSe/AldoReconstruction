@@ -220,9 +220,7 @@ void advanceLevel()
   if(game.currentLevel==game.data.levels.size())
 	{
 		game.levelRound++;
-    // if(game.levelRound==1) // non-visible bug in original code according to disassembly, where this setVideoPalette call is done in every new round
-		//   setVideoPalette(0x00,0x07);
-    if(game.levelRound==0) // HACK - no color palette handling
+    if(game.levelRound==0) // HACK - no color palette handling in this implementation
       SDL_SetRenderDrawColor(renderer,160,160,160,255);
     else
       SDL_SetRenderDrawColor(renderer,0,0,0,255);
@@ -238,10 +236,6 @@ void advanceLevel()
 
 void staticScene() // redraw every frame
 {
-  // byte al_31 = game.b1 - game.b2; // 96-3=93 on start, of couse different on every other call - b2 is probably maximum time of this level ... 99 is the limit anyway
-	// game.b1 = al_31;
-	// game.b0 = al_31;
-  // setVideoPalette(0x07,0x00);
   if(game.currentLevel != game.previousLevel || game.bRoundEnd) // retrigger gem rng
     advanceLevel();
 	struct levelData& lvl = game.data.levels[game.currentLevel%game.data.levels.size()];
