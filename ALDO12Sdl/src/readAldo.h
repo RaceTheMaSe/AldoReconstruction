@@ -180,10 +180,11 @@ enum moveStateMask {
 
 struct color {
   color(uint8_t red, uint8_t green, uint8_t blue, uint8_t alpha) : r(red), g(green), b(blue), a(alpha) {}
-  uint8_t r;
-  uint8_t g;
-  uint8_t b;
-  uint8_t a;
+  color() {}
+  uint8_t r=0;
+  uint8_t g=0;
+  uint8_t b=0;
+  uint8_t a=0;
 };
 
 struct graphicPositioned readImage(FILE* image, long fileOffset, const char* filename, bool hasPositionInfo, int sizeX, int sizeY, int numColorsOverride, int aldoVersion, SDL_Renderer* renderer);

@@ -35,6 +35,7 @@ SDL_Renderer* renderer = nullptr;
 SDL_Texture* surfaceTex = nullptr; // level graphics, gems
 SDL_Texture* laddersTex = nullptr; // level ladders
 SDL_Texture* dynamicTex = nullptr; // barrels, aldo
+SDL_Texture* vanishTex = nullptr; // vanishing lines that get erased when walked upon
 SDL_Rect windowRect;
 TTF_Font *font = nullptr;
 bool isRunning = true;
@@ -213,6 +214,9 @@ void drawGraphicPositioned(const graphicPositioned& g)
 
 void advanceLevel()
 {
+	// clear vanishing platforms
+	SDL_RenderClear(renderer);
+  SDL_SetRenderTarget(renderer,vanishTex);
   if(game.currentLevel==game.data.levels.size())
 	{
 		game.levelRound++;
@@ -267,8 +271,8 @@ void staticScene() // redraw every frame
     drawRectangle(b.pos,game.data.barrier);
 	for(const auto& f:lvl.fires)
 		for(size_t i=0;i<f.numOfSegments;++i)
-			drawRectangle(f.pos+position(0,i*f.dim.width),game.data.fire);
-	for(const auto& ln:lvl.lines)
+			drawRectangle(f.pos+position(i*f.dim.width,0),game.data.fire);
+	for(const auto& ln:lvl.lines) // there are vanishing lines (color channel 3) and non vanishing
 	{
     uint8_t r,g,b,a; // FIXME: thats a bit hacked to get a result
     uint8_t r1=0,g1=0,b1=0,a1=0;
@@ -279,13 +283,17 @@ void staticScene() // redraw every frame
     {
       r1=255;
       b1=255;
+			SDL_SetRenderTarget(renderer,vanishTex);
     }
     SDL_SetRenderDrawColor(renderer,r1,g1,b1,a1);
+		// FIXME: something with this vanishing / dotted line, off by one and drawing into two texture channel is not correct yet...in original this is used to erase one of the two channels when walking across it, so only one and therefore a dotted pattern remains
 		for(size_t i=0;i<ln.width;++i)
-			SDL_RenderDrawPoint(renderer,ln.pos.down+i,ln.pos.right  );
+			SDL_RenderDrawPoint(renderer,ln.pos.right+i,ln.pos.down  );
 		for(size_t i=0;i<ln.width;++i)
-			SDL_RenderDrawPoint(renderer,ln.pos.down+i,ln.pos.right+1);
+			SDL_RenderDrawPoint(renderer,ln.pos.right+i,ln.pos.down+1);
     SDL_SetRenderDrawColor(renderer,r,g,b,a);
+		if(ln.color==3)
+			SDL_SetRenderTarget(renderer,surfaceTex);
 	}
   game.timeString  = std::to_string(game.gameTime);
 	game.scoreString = game.timeString + std::string(" ");
@@ -320,43 +328,28 @@ bool isOnLadderAldo()
   return isOnLadder(midBottomAldo);
 }
 
-uint32_t readPixel(position pos) // FIXME: this is essential to get right ... aldo relies on reading the color channels that contains collidable geometry - so best would be to keep that data in system memory and not read from gpu memory to avoid the data transfer
-// FIXME: rewrite to read from surface and ladder texture and return those two channels encoded in bits 0 and 1 ... zero == surface, 1 == ladder
+// read from surface, ladder and vanishing platform texture and return those encoded in bits 0 (surface,platforms) and 1 (ladder)
+uint8_t readPixel(position pos) // FIXME: this is essential to get right ... aldo relies on reading the color channels that contains collidable geometry - so best would be to keep that data in system memory and not read from gpu memory to avoid the data transfer
 {
   SDL_Rect where;
   where.x=pos.right;
   where.y=pos.down;
   where.h=1;
   where.w=1;
-  uint32_t pixelSurface=0,pixelLadder=0;
+  uint32_t pixelSurface=0,pixelLadder=0,pixelVanishing=0;
   SDL_Texture* currRt = SDL_GetRenderTarget(renderer);
   SDL_SetRenderTarget (renderer,surfaceTex);
   SDL_RenderReadPixels(renderer,&where,0,&pixelSurface,1);
 	SDL_SetRenderTarget (renderer,laddersTex);
   SDL_RenderReadPixels(renderer,&where,0,&pixelLadder,1);
+	SDL_SetRenderTarget (renderer,vanishTex);
+  SDL_RenderReadPixels(renderer,&where,0,&pixelVanishing,1);
   SDL_SetRenderTarget (renderer,currRt);
-	uint8_t asurface=0,aladder=0;
-	asurface=pixelSurface & 0x000000FF >> 0;
-	aladder =pixelLadder  & 0x000000FF >> 0;
-#ifdef DEBUG_BUILD
-	uint8_t r=0;
-	uint8_t g=0;
-	uint8_t b=0;
-	r=pixelSurface & 0xFF000000 >> 24;
-	g=pixelSurface & 0x00FF0000 >> 16;
-	b=pixelSurface & 0x0000FF00 >> 8;
-	fprintf(stderr,"%i %i %i %i\n",r,g,b,asurface);
-	uint8_t gr,gg,gb,ga;
-	SDL_GetRenderDrawColor(renderer,&gr,&gg,&gb,&ga);
-	SDL_SetRenderDrawColor(renderer,255,0,255,255);
-	pRect.x=pos.right;
-	pRect.y=pos.down;
-	SDL_RenderDrawRect(renderer,&pRect);
-	SDL_SetRenderDrawColor(renderer,gr,gg,gb,ga);
-#endif
-	uint32_t result = 0;
-	asurface != 0 ? result=asurface | 0x1 : result=asurface | 0x0;
-	aladder  != 0 ? result=aladder  | 0x1 : result=aladder  | 0x0;
+	uint8_t result = 0;
+	if((pixelSurface & 0xFFFFFF00) || (pixelSurface & 0xFFFFFF00))
+		result|= 0x1;
+	if(pixelLadder  & 0xFFFFFF00)
+		result|= 0x3;
   return result;
 }
 
@@ -367,10 +360,15 @@ bool isOutsideSink(const barrelSink& s, const barrel& b)
 
 void animUpdateLeftRight()
 {
-  // FIXME: this is totally different to original render approach
-  // drawDottedLinePattern(renderer,game.aldo.pos.x+game.aldo.dim.height  ,game.aldo.pos.y+game.aldo.dim.width/2);
-  // drawDottedLinePattern(renderer,game.aldo.pos.x+game.aldo.dim.height+1,game.aldo.pos.y+game.aldo.dim.width/2);
-  // SDL_RenderDrawLine(renderer, int x1, int y1, int x2, int y2);
+	color c;
+	SDL_Texture* currRt = SDL_GetRenderTarget(renderer);
+	SDL_SetRenderTarget(renderer,vanishTex);
+	SDL_GetRenderDrawColor(renderer,&c.r,&c.g,&c.b,&c.a);
+	SDL_SetRenderDrawColor(renderer,0,0,0,0);
+	SDL_RenderDrawPoint(renderer,game.aldo.pos.down+game.aldo.dim.height  ,game.aldo.pos.right+game.aldo.dim.width/2);
+  SDL_RenderDrawPoint(renderer,game.aldo.pos.down+game.aldo.dim.height+1,game.aldo.pos.right+game.aldo.dim.width/2);
+  SDL_SetRenderDrawColor(renderer,c.r,c.g,c.b,c.a);
+	SDL_SetRenderTarget(renderer,currRt);
 }
 
 void movementSolidGround()
@@ -466,7 +464,7 @@ startFall:
 				int resultHeight = -verticalChange;
 				do
 				{
-					if(readPixel(aldo.pos+position(15,1+resultHeight),surfaceTex)) // probably wrong offset
+					if(readPixel(aldo.pos+position(15,1+resultHeight))) // probably wrong offset
 					{
 						game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
 						break;
@@ -929,7 +927,7 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and 
 
 void checkGameRulesAndExitOrRestart()
 {
-  game.currentScore = game.currentScore + game.gameTime; // uint16_t should not overflow and meaing is changed to seconds
+  game.currentScore = game.currentScore + game.gameTime; // uint16_t should not overflow and meaning is changed to seconds
 	if (game.lifesLeft)
 	{
 		int16_t numOfWaitCalls = 0x1E; // 30
@@ -989,10 +987,20 @@ int init()
   surfaceTex = SDL_CreateTexture(renderer,0,SDL_TEXTUREACCESS_TARGET,width_,height_);
   laddersTex = SDL_CreateTexture(renderer,0,SDL_TEXTUREACCESS_TARGET,width_,height_);
   dynamicTex = SDL_CreateTexture(renderer,0,SDL_TEXTUREACCESS_TARGET,width_,height_);
+	vanishTex  = SDL_CreateTexture(renderer,0,SDL_TEXTUREACCESS_TARGET,width_,height_);
   SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_MUL);
-  if(dynamicTex == NULL || surfaceTex == NULL || laddersTex == NULL)
+  SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
+	SDL_SetTextureBlendMode(vanishTex , SDL_BLENDMODE_ADD);
+	SDL_SetTextureColorMod(surfaceTex,255,255,255);
+	SDL_SetTextureColorMod(laddersTex,255,255,255);
+	SDL_SetTextureColorMod(dynamicTex,255,255,255);
+	SDL_SetTextureColorMod(vanishTex ,255,255,255);
+	SDL_SetTextureAlphaMod(surfaceTex, 255);
+	SDL_SetTextureAlphaMod(laddersTex, 255);
+	SDL_SetTextureAlphaMod(dynamicTex, 255);
+	SDL_SetTextureAlphaMod(vanishTex , 255);
+  if(dynamicTex == NULL || surfaceTex == NULL || laddersTex == NULL || vanishTex == NULL)
   {
     printf("Unable to create texture : %s", SDL_GetError());
     return -6;
@@ -1017,6 +1025,7 @@ void sdlShutdown()
   SDL_DestroyTexture(surfaceTex);
   SDL_DestroyTexture(laddersTex);
   SDL_DestroyTexture(dynamicTex);
+	SDL_DestroyTexture(vanishTex );
   SDL_DestroyWindow(window);
   SDL_DestroyRenderer(renderer);
   IMG_Quit();
@@ -1026,6 +1035,8 @@ void sdlShutdown()
 
 void clearRenderTargets()
 {
+	color c(0,0,0,128);
+	SDL_SetRenderDrawColor(renderer,c.r,c.g,c.b,c.a);
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer,laddersTex);
   SDL_RenderClear(renderer);
@@ -1118,15 +1129,6 @@ int main(int argc, char** argv) {
       fprintf(stderr,"Key jump : %i\n",game.input.keySpace);
     fprintf(stderr,"%i,%i - %X\n",game.aldo.pos.right,game.aldo.pos.down,game.aldo.state);
     SDL_SetRenderTarget(renderer,nullptr);
-    // SDL_RenderCopy(renderer,surfaceTex,nullptr,&windowRect);
-    // SDL_RenderCopy(renderer,laddersTex,nullptr,&windowRect);
-    SDL_RenderCopy(renderer,dynamicTex,nullptr,&windowRect);
-    // for(size_t i=0;i<height_*2;++i)
-    // {
-    //   uint32_t pixelvalue = readPixel(position(4,i));
-    //   if(pixelvalue!=0xa0a0a0 && pixelvalue!=0 && pixelvalue!=0xa0)
-    //     fprintf(stderr,"pixel %zu is: %x\n",i,pixelvalue);
-    // }
     composeAndRender();
     
     size_t end = SDL_GetTicks();
