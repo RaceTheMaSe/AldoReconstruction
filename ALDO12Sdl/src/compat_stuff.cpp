@@ -1,7 +1,6 @@
-#include <windows.h>
-
 // https://stackoverflow.com/questions/5801813/c-usleep-is-obsolete-workarounds-for-windows-mingw
 #if defined(_WIN32) /*&& __cplusplus < 201103L*/
+#include <windows.h>
 int usleep(unsigned int usec)
 { 
     HANDLE timer; 
