@@ -260,20 +260,20 @@ struct palette { // vga rgbRGB 6-bit patterns - this will be challenging to recr
 };
 
 struct levelData {
-  std::vector<platform>          platforms;
-  std::vector<ladder>            ladders;
-  std::vector<chest>             chests;
-  std::vector<barrelSource>      barrelSources;
-  std::vector<barrelSink>        barrelSinks;
-  std::vector<gem>               gems;
-  std::vector<logo>              miscellaneous; // logos, graphics and non standard platforms, decorations
-  std::vector<barrier>           barriers;
-  std::vector<fire>              fires;
-  std::vector<line>              lines;
-  position                       aldoPos;
-  std::string                    name;     // will be filled manually as its only visible in the graphics
-  long                           introFct; // ptr into binary ... probalby unused or I dont get it
-  palette                        colors;   // aldo2 only
+  std::vector<platform>     platforms;
+  std::vector<ladder>       ladders;
+  std::vector<chest>        chests;
+  std::vector<barrelSource> barrelSources;
+  std::vector<barrelSink>   barrelSinks;
+  std::vector<gem>          gems;
+  std::vector<logo>         miscellaneous; // logos, graphics and non standard platforms, decorations
+  std::vector<barrier>      barriers;
+  std::vector<fire>         fires;
+  std::vector<line>         lines;
+  position                  aldoStartPos;
+  std::string               name;     // will be filled manually as its only visible in the graphics
+  long                      introFct; // ptr into binary - aldo2 has levels with multiple variants to choose from
+  palette                   colors;   // aldo2 only
 };
 
 struct textureAtlasAldo {

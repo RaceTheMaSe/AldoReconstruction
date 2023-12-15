@@ -802,8 +802,8 @@ void readLevel(FILE* binary, struct levelData& lvl, int aldoVersion, size_t leve
     lvl.lines.emplace_back(vp);
   }
   // aldo start pos
-  fread(&lvl.aldoPos.right,1,2,binary);
-  fread(&lvl.aldoPos.down,1,2,binary);
+  fread(&lvl.aldoStartPos.right,1,2,binary);
+  fread(&lvl.aldoStartPos.down,1,2,binary);
   // fprintf(stderr, "aldo starts at(%i,%i) - read end: %lx\n",lvl.aldoPos.x,lvl.aldoPos.y,ftell(binary));
   fprintf(stderr,"------- Level loc: %lx - %lx\n",startAdr,ftell(binary));
 }
