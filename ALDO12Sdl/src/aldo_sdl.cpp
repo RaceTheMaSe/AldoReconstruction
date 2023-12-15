@@ -42,6 +42,7 @@ SDL_Texture *surfaceTex = nullptr; // level graphics, gems
 SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
 SDL_Texture *lineLayTex = nullptr; // vanishing lines
+SDL_Texture *debugTex = nullptr;
 SDL_Rect windowRect;
 TTF_Font *font = nullptr;
 bool isRunning = true;
@@ -83,6 +84,47 @@ void renderText(SDL_Renderer *renderer, int x, int y, const char *text,
   SDL_FreeSurface(surface);
   SDL_RenderCopy(renderer, tempTex, NULL, &tempRect);
   SDL_DestroyTexture(tempTex);
+}
+
+// from: https://stackoverflow.com/questions/34255820/save-sdl-texture-to-file
+void save_texture(const char* file_name, SDL_Renderer* renderer, SDL_Texture* texture) {
+    SDL_Texture* target = SDL_GetRenderTarget(renderer);
+    SDL_SetRenderTarget(renderer, texture);
+    int width, height;
+    SDL_QueryTexture(texture, NULL, NULL, &width, &height);
+    SDL_Surface* surface = SDL_CreateRGBSurface(0, width, height, 32, 0, 0, 0, 0);
+    SDL_RenderReadPixels(renderer, NULL, surface->format->format, surface->pixels, surface->pitch);
+    IMG_SavePNG(surface, file_name);
+    SDL_FreeSurface(surface);
+    SDL_SetRenderTarget(renderer, target);
+}
+
+void debugStore()
+{
+  SDL_Texture* target = SDL_GetRenderTarget(renderer);
+  SDL_SetRenderTarget(renderer, surfaceTex);
+  save_texture("_statics.png",renderer,debugTex);
+  SDL_SetRenderTarget(renderer, laddersTex);
+  save_texture("_ladders.png",renderer,debugTex);
+  SDL_SetRenderTarget(renderer, dynamicTex);
+  save_texture("_dynamic.png",renderer,debugTex);
+  SDL_SetRenderTarget(renderer, lineLayTex);
+  save_texture("_vanish_.png",renderer,debugTex);
+  SDL_SetRenderTarget(renderer, target);
+}
+
+void debugDraw(position pos)
+{
+  SDL_Texture* target = SDL_GetRenderTarget(renderer);
+  SDL_SetRenderTarget(renderer, surfaceTex);
+  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
+  SDL_SetRenderTarget(renderer, laddersTex);
+  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
+  SDL_SetRenderTarget(renderer, dynamicTex);
+  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
+  SDL_SetRenderTarget(renderer, lineLayTex);
+  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
+  SDL_SetRenderTarget(renderer, target);
 }
 
 void processEvents() {
@@ -856,7 +898,8 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
     movementLadder();
     aldoAnim = animLadder();
   }
-
+  
+  debugDraw(aldo.pos);
   if (aldo.state &
       (MS_ORIENTATION_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
   {
@@ -885,6 +928,7 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
   game.aldo.pos.down =
       std::max((int16_t)0, std::min(height_, game.aldo.pos.down));
 
+  SDL_SetRenderTarget(renderer, dynamicTex);
   animAldo(aldoAnim);
   animBarrels();
   collisionCheckGems();
@@ -978,6 +1022,8 @@ int initSDL() {
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   lineLayTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
+  debugTex =
+      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_STREAMING, width_, height_);
   SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
@@ -1103,7 +1149,6 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
       else
         drawBackground(color(0, 0, 0, 255));
       staticScene();
-      SDL_SetRenderTarget(renderer, dynamicTex);
       gameLoop();
       checkGameRulesAndExitOrRestart();
       break;
@@ -1122,9 +1167,14 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     SDL_SetRenderTarget(renderer, nullptr);
     composeAndRender();
 
-    size_t end = SDL_GetTicks();
-    size_t frameTime = end - start;
-    usleep(1000 * 20 - frameTime);
+    int32_t end = (int32_t)SDL_GetTicks();
+    int32_t frameTime = std::max(int32_t(0),end - (int32_t)start);
+    // debug addition:
+    int32_t sleepTime = std::max(int32_t(0),1000 * 20 - frameTime);
+    if(sleepTime != 0)
+      usleep(sleepTime);
+    else
+      printf("Skip sleep\n");
   }
   sdlShutdown();
   return 0;
