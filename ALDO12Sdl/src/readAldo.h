@@ -8,10 +8,8 @@ struct position {
   position() {}
   position(uint16_t r, uint16_t d) : right(r), down(d) {}
   position operator+(position &&rhs) const {
-    position p;
-    p.right += this->right;
+    position p(right,down);
     p.right += rhs.right;
-    p.down += this->down;
     p.down += rhs.down;
     return p;
   }
