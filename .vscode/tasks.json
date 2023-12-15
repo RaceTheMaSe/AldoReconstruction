@@ -14,7 +14,7 @@
       {
         "label": "makeProjectSdl",
         "type": "shell",
-        "command": "/usr/bin/cmake --build ${workspaceRoot}/ALDO12Sdl/build --config Debug --target AldoSdl -- -j8",
+        "command": "/usr/bin/cmake --build ${workspaceRoot}/ALDO12Sdl/build --config Debug --target AldoSDL -- -j8",
         "problemMatcher": [],
         "group": {
             "kind": "build",
