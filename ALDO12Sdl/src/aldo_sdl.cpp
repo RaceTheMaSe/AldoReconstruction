@@ -349,7 +349,19 @@ uint8_t readPixel(position pos) // FIXME: this is essential to get right ... ald
 
 bool isOutsideSink(const barrelSink& s, const barrel& b)
 {
+	// negated intersection test, according to https://helloacm.com/rectangle-intersection-test/ and https://stackoverflow.com/questions/2752349/fast-rectangle-to-rectangle-intersection
+	// barrel p0 top left, p1 bottom right
+	auto p0 = b.pos;
+	auto p1 = b.pos; p1.right+= b.dim.width; p1.down += b.dim.height;
+	// sink p2 top left, p3 bottom right
+	auto p2 = s.pos;
+	auto p3 = s.pos; p3.right+= s.dim.width; p3.down += s.dim.height;
+	if(!(p0.right > p3.right || 
+	     p0.down  > p3.down  ||
+			 p1.right < p2.right ||
+			 p1.down  < p2.down  ))
   return false;
+  return true;
 }
 
 void animUpdateLeftRight()
@@ -387,7 +399,7 @@ void movementSolidGround()
 			aldo.pos.down+=2;
 			if(bIsOnLadder)
 			{
-				aldo.state = MS_LADDER2 | MS_LADDER;
+				aldo.state = MS_LADDER_ACTION | MS_LADDER_UP;
 				aldo.pos.down-=2;
 				return;
 			}
@@ -399,7 +411,7 @@ void movementSolidGround()
 			aldo.pos.down-=2;
 			if(bIsOnLadder)
 			{
-				aldo.state = MS_LADDER2 | MS_LADDERDOWN; // FIXME: naming of states seems wrong
+				aldo.state = MS_LADDER_ACTION | MS_LADDER_DOWN; // FIXME: naming of states seems wrong
 				aldo.pos.down+=2;
 				return;
 			}
@@ -513,7 +525,7 @@ void movementLadder()
 		if(isOnLadderAldo())
 		{
 			aldo.pos.down-=2;
-			aldo.state = MS_LADDER | MS_LADDER2;
+			aldo.state = MS_LADDER_UP | MS_LADDER_ACTION;
 			return;
 		}
 	}
@@ -522,7 +534,7 @@ void movementLadder()
 		if(isOnLadderAldo())
 		{
 			aldo.pos.down+=2;
-			aldo.state = MS_LADDERDOWN | MS_LADDER2;
+			aldo.state = MS_LADDER_DOWN | MS_LADDER_ACTION;
 			return;
 		}
 		aldo.pos.down-=2;
@@ -863,13 +875,13 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and 
 			else
 				aldoAnim = animFall();
 		}
-		else if(aldo.state & MS_LADDER)
+		else if(aldo.state & MS_LADDER_UP)
 		{
 			movementLadder();
 			aldoAnim = animLadder();
 		}
 		
-		if(aldo.state & (MS_ORIENTATION_RIGHT | MS_LADDERDOWN)) // sliding of a ledge
+		if(aldo.state & (MS_ORIENTATION_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
 		{
 			if((readPixel(aldo.pos+position(18,game.aldo.dim.height)) & 0x3) != 0x1 && 
          (readPixel(aldo.pos+position(19,game.aldo.dim.height)) & 0x3) != 0x1)

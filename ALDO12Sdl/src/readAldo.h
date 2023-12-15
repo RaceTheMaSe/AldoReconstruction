@@ -169,12 +169,12 @@ struct moveState {
 enum moveStateMask {
 	MS_NONE              =  0x0,
 	MS_ORIENTATION_LEFT  =  0x1,
-	MS_LADDER            =  0x2,
+	MS_LADDER_UP         =  0x2,
 	MS_IDLE_SIDEWAYS     =  0x4,
 	MS_JUMP              =  0x8,
-	MS_LADDER2           = 0x10,
+	MS_LADDER_ACTION     = 0x10,
 	MS_FALL              = 0x20,
-	MS_LADDERDOWN        = 0x40,
+	MS_LADDER_DOWN       = 0x40,
 	MS_ORIENTATION_RIGHT = 0x80
 };
 
