@@ -1,28 +1,30 @@
-#include "SDL_blendmode.h"
-#include "SDL_timer.h"
 #include "readAldo.h"
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_blendmode.h>
 #include <SDL2/SDL_image.h>
 #include <SDL2/SDL_keyboard.h>
 #include <SDL2/SDL_opengl.h>
 #include <SDL2/SDL_render.h>
 #include <SDL2/SDL_scancode.h>
 #include <SDL2/SDL_stdinc.h>
-#include <SDL2/SDL_syswm.h>
+#include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <stdbool.h>
 #include <string>
 #ifdef _WIN32
-#include <Windows.h>
+#include <windows.h>
+#include "compat_stuff.h"
 #else
+#include <SDL2/SDL_syswm.h>
 #include <unistd.h>
 #endif
 
 // code is based on the original but slightly changed to work with current plain
-// pixel data instead of the  color 16 bitplane color palettes of cga/ega/vga
+// pixel data instead of the 16 bitplane color palettes of cga/ega/vga
 // modes in this version the static scene "setup" and game loop functions are
 // called every loop, so compared to the dos vga rendering this is more wasteful
 // on the system ressources, but has the advantage that things like vanishing
@@ -1048,8 +1050,12 @@ void drawBackground(color c) {
 
 int main(int argc, char **argv) {
   if (argc < 2) {
-    fprintf(stderr,
-            "Usage: AldoSdl [numOfBarrel] full-path-to-aldo(1/2).exe\n");
+    fprintf(stderr, "\
+A non working reinterpretation - loads resources from \"Aldo´s Adventures\" and \"Aldo Again\" binaries\n\n\
+Usage: AldoSDL [NumBarrels] Path-To-ALDO[2].exe\n\
+[] is an optional argument\n\n\
+Example: \"AldoSDL ALDO.EXE\" (in same dir)\n\
+Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     exit(0);
   }
   int returnCode = initSDL();

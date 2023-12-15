@@ -627,7 +627,12 @@ struct graphicPositioned readImage(FILE* image, long fileOffset, const char* fil
     FILE* fp = fopen(filename, "wb");
     if (fp == NULL) {
       // Creating directory if it may not exist - thanks geeksforgeeks for code sample
-      if (mkdir(aldoVersion==1 ? "aldo1" : "aldo2", 0777) == -1)
+      
+      if (mkdir(aldoVersion==1 ? "aldo1" : "aldo2"
+      #if !defined(_WIN32)
+      , 0777
+      #endif
+      ) == -1)
       {
         fprintf(stderr, "Could not open file %s for writing\n", filename);
         returnCode = -1;
