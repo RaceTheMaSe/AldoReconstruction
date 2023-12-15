@@ -659,7 +659,8 @@ void gameLoop(struct game* ds)
 		
 		if(!(aldo.moveState & (MS_ORIENTATION_RIGHT && MS_LADDERDOWN))) // sliding of a ledge
 		{
-			if(readPixel(aldo.pos+position(18,ALDO_TORSO_HEIGHT)) & 0x3 != 1 && readPixel(aldo.pos+position(19,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
+			if(readPixel(aldo.pos+position(18,ALDO_TORSO_HEIGHT)) & 0x3 != 1 &&
+			   readPixel(aldo.pos+position(19,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
 			{
 				if(readPixel(aldo.pos+position(-2,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
 				{

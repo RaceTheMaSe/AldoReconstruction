@@ -119,8 +119,8 @@ struct aldo {
   moveState state;
 };
 
-#define ALDO_TORSO_HEIGHT 19;
-#define BARREL_HEIGHT     13;
+#define ALDO_TORSO_HEIGHT 19
+#define BARREL_HEIGHT     13
 
 struct barrelMoveState {
 bool isSolidGround:1;
@@ -529,7 +529,8 @@ void game_loop(struct game* ds)
 		
 		if(!(aldo.moveState & (MS_ORIENTATION_RIGHT && MS_LADDERDOWN))) // sliding of a ledge
 		{
-			if(readPixel(aldo.pos+position(18,ALDO_TORSO_HEIGHT)) & 0x3 != 1 && readPixel(aldo.pos+position(19,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
+			if(readPixel(aldo.pos+position(18,ALDO_TORSO_HEIGHT)) & 0x3 != 1 &&
+			   readPixel(aldo.pos+position(19,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
 			{
 				if(readPixel(aldo.pos+position(-2,ALDO_TORSO_HEIGHT)) & 0x3 != 1)
 				{
