@@ -919,7 +919,7 @@ std::vector<int16_t> readJumpTrajectory(FILE* binary, size_t addr)
 {
   size_t currAddr = ftell(binary);
   fseek(binary,addr,SEEK_SET);
-  size_t numOfEntries = 16;
+  size_t numOfEntries = 32;
   std::vector<int16_t> result(numOfEntries); // can this be determined or is this fixed? 11 non zero values
   for(size_t i=0;i<numOfEntries;++i)
     fread(&result[i],1,2,binary);
