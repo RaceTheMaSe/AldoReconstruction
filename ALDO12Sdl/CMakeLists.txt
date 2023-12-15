@@ -1,4 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
+include(ExternalProject)
+
 project(AldoSdl LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(BUILD_SHARED_LIBS ON)
@@ -24,7 +26,29 @@ file(GLOB ALDO_SDL_SOURCES
     "src/*.h"
     "src/*.cpp")
 # list(FILTER ALDO_SDL_SOURCES EXCLUDE REGEX ".*readAldo\\.cpp$")
-    
+
+# build SDL2-image and SDL2 as configure, make projects
+ExternalProject_Add(sdl2
+PREFIX "${CMAKE_CURRENT_BINARY_DIR}/sdl2"
+SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/SDL2-2.0.20"
+CONFIGURE_COMMAND 
+  "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/SDL2-2.0.20/configure"
+  "--prefix=${CMAKE_CURRENT_BINARY_DIR}/sdl2-install"
+BUILD_COMMAND
+BUILD_IN_SOURCE TRUE
+)
+
+ExternalProject_Add(sdl2-image
+PREFIX "${CMAKE_CURRENT_BINARY_DIR}/sdl2-image"
+DEPENDS sdl2
+SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/SDL2_image-2.0.5"
+CONFIGURE_COMMAND 
+  "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/SDL2_image-2.0.5/configure"
+  "--prefix=${CMAKE_CURRENT_BINARY_DIR}/sdl2-install"
+BUILD_COMMAND 
+BUILD_IN_SOURCE TRUE
+)
+
 # binary
 add_executable(${PROJECT_NAME})
 
@@ -33,6 +57,8 @@ target_sources(${PROJECT_NAME} PRIVATE ${ALDO_SDL_SOURCES})
 target_include_directories(${PROJECT_NAME} PUBLIC ".")
 target_include_directories(${PROJECT_NAME} PUBLIC ${PNG_PNG_INCLUDE_DIR})
 target_include_directories(${PROJECT_NAME} PUBLIC ${SDL2_INCLUDE_DIRS})
+target_include_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/sdl2-install/include)
+target_link_directories(${PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/sdl2-install/lib)
 
 if(MSVC)
   add_definitions(-D_USE_MATH_DEFINES)
