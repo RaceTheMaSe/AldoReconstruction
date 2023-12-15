@@ -115,6 +115,9 @@ void debugStore()
 
 void debugDraw(position pos)
 {
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
   SDL_Texture* target = SDL_GetRenderTarget(renderer);
   SDL_SetRenderTarget(renderer, surfaceTex);
   SDL_RenderDrawPoint(renderer, pos.right, pos.down);
@@ -125,6 +128,7 @@ void debugDraw(position pos)
   SDL_SetRenderTarget(renderer, lineLayTex);
   SDL_RenderDrawPoint(renderer, pos.right, pos.down);
   SDL_SetRenderTarget(renderer, target);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
 void processEvents() {
@@ -744,6 +748,9 @@ void animAldo(const graphic &anim) {
   SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
 }
 
+template<typename T>
+T clamp(T x, T a, T b) { return x < a ? a : x > b ? b : x; }
+
 void gameLoop() {
   // do {
   game.tickTock = true; //! game.tickTock; // original does this to load balance
@@ -898,8 +905,12 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
     movementLadder();
     aldoAnim = animLadder();
   }
-  
+
   debugDraw(aldo.pos);
+  debugDraw(aldo.pos + aldo.bottomCenter);
+#if defined(DEBUG_DRAW)
+  debugStore();
+#endif
   if (aldo.state &
       (MS_ORIENTATION_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
   {
@@ -923,10 +934,8 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
   // the game by falling through the floor and with a buffer overflow land on
   // the top platform unable to interact with objects, so basically half-dead
   // until time is up
-  game.aldo.pos.right =
-      std::max((int16_t)0, std::min(width_, game.aldo.pos.right));
-  game.aldo.pos.down =
-      std::max((int16_t)0, std::min(height_, game.aldo.pos.down));
+  game.aldo.pos.right = clamp<int16_t>(game.aldo.pos.right,0,width_-game.aldo.dim.width);
+  game.aldo.pos.down  = clamp<int16_t>(game.aldo.pos.down,0,height_-game.aldo.dim.height);
 
   SDL_SetRenderTarget(renderer, dynamicTex);
   animAldo(aldoAnim);
