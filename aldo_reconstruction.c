@@ -19,7 +19,7 @@ std::vector<logo>              logos;
 std::vector<barrier>           barriers;
 std::vector<fire>              fires;
 std::vector<vanishingPlatform> vanishingPlatforms;
-position                       aldoPos;
+position                       aldoStartPos;
 };
 
 struct position {

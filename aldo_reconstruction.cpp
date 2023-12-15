@@ -150,7 +150,7 @@ std::vector<logo>              logos;
 std::vector<barrier>           barriers;
 std::vector<fire>              fires;
 std::vector<vanishingPlatform> vanishingPlatforms;
-position                       aldoPos;
+position                       aldoStartPos;
 };
 
 struct gameData {
@@ -478,7 +478,7 @@ void sceneSetup(struct game* ds)
 		for(size_t i=0;i<v.numOfSegments;++i)
 			drawPixel(v.pos+position(0,i)+position(0,1));
 	}
-	ds->aldo.pos = lvl->aldoPos;
+	ds->aldo.pos = lvl->aldoStartPos;
 	ds->aldo.state.isSolidGround=true;
 	ds->scoreString = std::toString(ds->time) + std::string(" ");
 	if(ds->score<10)
