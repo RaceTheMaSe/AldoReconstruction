@@ -58,6 +58,8 @@ const char *font_path =
                                                        // specific location
 const uint8_t staticGeo = 0x1;
 const uint8_t staticOrLadder = 0x3;
+#define ALDO_TORSO_HEIGHT 19
+#define BARREL_HEIGHT     13
 
 bool odd(int v) { return v & 0x1; }
 SDL_Rect pRect = {};
@@ -521,7 +523,7 @@ void movementJump() {
   }
   if (game.aldo.jumpTime != 30) {
     game.aldo.jumpTime++;
-    int verticalChange = game.data.jumpTrajectory[(game.aldo.jumpTime) << 1];
+    int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange) {
       if (verticalChange < 0) {
         int8_t resultHeight = -verticalChange;
@@ -906,21 +908,27 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
     aldoAnim = animLadder();
   }
 
-  debugDraw(aldo.pos);
-  debugDraw(aldo.pos + aldo.bottomCenter);
+  debugDraw(aldo.pos); // top left
+  debugDraw(aldo.pos + aldo.bottomCenter); // aldo feet center for movement and collision checks
+#define DEBUG_DRAW
 #if defined(DEBUG_DRAW)
+  debugDraw(aldo.pos + position(24, ALDO_TORSO_HEIGHT));
+  debugDraw(aldo.pos + position(25, -ALDO_TORSO_HEIGHT));
+  debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
+  debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
   debugStore();
 #endif
   if (aldo.state &
       (MS_ORIENTATION_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
   {
-    if ((readPixel(aldo.pos + position(18, game.aldo.dim.height)) &
+    // test if there is a collision at head height - although this checks are 7/8 pixels offset to the left - somethings not correct yet
+    if ((readPixel(aldo.pos + position(24, ALDO_TORSO_HEIGHT)) &
          staticOrLadder) != staticGeo &&
-        (readPixel(aldo.pos + position(19, game.aldo.dim.height)) &
+        (readPixel(aldo.pos + position(25, ALDO_TORSO_HEIGHT)) &
          staticOrLadder) != staticGeo) {
-      if ((readPixel(aldo.pos + position(-2, game.aldo.dim.height)) &
+      if ((readPixel(aldo.pos + position(4, ALDO_TORSO_HEIGHT)) &
            staticOrLadder) != staticGeo) {
-        if ((readPixel(aldo.pos + position(-3, game.aldo.dim.height)) &
+        if ((readPixel(aldo.pos + position(3, ALDO_TORSO_HEIGHT)) &
              staticOrLadder) != staticGeo)
           aldo.pos.right -= 2;
         else

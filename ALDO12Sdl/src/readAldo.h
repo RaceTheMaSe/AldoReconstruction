@@ -171,7 +171,7 @@ struct moveState {
   bool isMovingRight : 1;
 };
 
-enum moveStateMask {
+enum moveStateMask : uint8_t {
   MS_NONE = 0x0,
   MS_ORIENTATION_LEFT = 0x1,
   MS_LADDER_UP = 0x2,
