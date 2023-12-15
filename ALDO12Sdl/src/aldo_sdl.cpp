@@ -1016,9 +1016,15 @@ int initSDL() {
   Uint32 flags = SDL_WINDOW_OPENGL;
   if (fullscreen)
     flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+  int16_t windowWidth = width_ * (fullscreen ? 1 : 2);
+  int16_t windowHeight = height_ * (fullscreen ? 1 : 2);
+  SDL_Rect wRect;
+  SDL_GetDisplayBounds(0,&wRect);
   window = SDL_CreateWindow(
-      "ALDO with SDL", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-      width_ * (fullscreen ? 1 : 2), height_ * (fullscreen ? 1 : 2), flags);
+      "ALDO with SDL",
+      /*SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,*/
+      wRect.w-windowWidth,wRect.h-windowHeight,
+      windowWidth, windowHeight, flags);
   if (window == NULL) {
     printf("Unable to create window : %s", SDL_GetError());
     return -4;
