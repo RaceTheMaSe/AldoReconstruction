@@ -1049,7 +1049,7 @@ void drawBackground(color c) {
 int main(int argc, char **argv) {
   if (argc < 2) {
     fprintf(stderr,
-            "Usage: AldoSdl [numOfBarrel] [full-path-to-aldo(1/2).exe] \n");
+            "Usage: AldoSdl [numOfBarrel] full-path-to-aldo(1/2).exe\n");
     exit(0);
   }
   int returnCode = initSDL();
@@ -1111,8 +1111,9 @@ int main(int argc, char **argv) {
     default:
       break;
     }
-    fprintf(stderr, "Aldo Pos: %i,%i - State: 0x%X\n", game.aldo.pos.right,
-            game.aldo.pos.down, game.aldo.state);
+    fprintf(stderr, "Aldo Pos: %i,%i - State: 0x%X -Input: 0x%X\n",
+            game.aldo.pos.right, game.aldo.pos.down, game.aldo.state,
+            *(uint8_t *)&game.input);
     SDL_SetRenderTarget(renderer, nullptr);
     composeAndRender();
 
