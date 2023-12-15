@@ -14,15 +14,18 @@ set(CMAKE_RELWITHDEBINFO_POSTFIX "")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS "ON")
 
-message(STATUS "Toolchain: ${TOOLCHAIN_PREFIX}")
-if(TOOLCHAIN_PREFIX STREQUAL "")
+set(CONFIGURE_PREFIX "--prefix=${CMAKE_CURRENT_BINARY_DIR}/lib-install")
+set(THIRDPARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty")
+set(IS_SELF_CONTAINED (NOT EXISTS TOOLCHAIN_PREFIX OR TOOLCHAIN_PREFIX STREQUAL ""))
+if(IS_SELF_CONTAINED)
   find_package(ZLIB REQUIRED)
   find_package(PNG REQUIRED)
   find_package(SDL2 REQUIRED)
+  find_package(SDL_image REQUIRED)
   find_package(OpenGL REQUIRED)
+  set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+  find_package(SDL2TTF REQUIRED) # SDL_ttf finds SDL1.x only at the time of writing
 else() # self-contained build
-  set(CONFIGURE_PREFIX "--prefix=${CMAKE_CURRENT_BINARY_DIR}/lib-install")
-  set(THIRDPARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty")
   ExternalProject_Add(zlib
     PREFIX "${CMAKE_CURRENT_BINARY_DIR}/zlib"
     SOURCE_DIR "${THIRDPARTY_DIR}/zlib-1.3"
@@ -52,18 +55,16 @@ else() # self-contained build
       "${THIRDPARTY_DIR}/SDL2-2.0.20/configure"
       ${CONFIGURE_PREFIX}
   )
-endif()
-
-ExternalProject_Add(sdl2-image
+  
+  ExternalProject_Add(sdl2-image
   PREFIX "${CMAKE_CURRENT_BINARY_DIR}/sdl2-image"
   DEPENDS sdl2
   SOURCE_DIR "${THIRDPARTY_DIR}/SDL2_image-2.0.5"
   CONFIGURE_COMMAND 
     "${THIRDPARTY_DIR}/SDL2_image-2.0.5/configure"
     ${CONFIGURE_PREFIX}
-  BUILD_COMMAND 
-
-)
+  )
+endif()
 
 if(SDL2_LIBRARIES STREQUAL "")
   message(STATUS "Setting SDL2 libraries manually")
@@ -77,9 +78,8 @@ file(GLOB ALDO_SDL_SOURCES
 
 # binary
 add_executable(${PROJECT_NAME})
-add_dependencies(${PROJECT_NAME} sdl2 sdl2-image)
-if(TOOLCHAIN_PREFIX STREQUAL "")
-  add_dependencies(${PROJECT_NAME} lib-png-build zlib sdl2-ttf)
+if(NOT IS_SELF_CONTAINED)
+  add_dependencies(${PROJECT_NAME} lib-png-build zlib sdl2 sdl2-ttf sdl2-image)
 endif()
 
 target_sources(${PROJECT_NAME} PRIVATE ${ALDO_SDL_SOURCES})
