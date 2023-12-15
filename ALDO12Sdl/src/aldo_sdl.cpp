@@ -21,14 +21,14 @@
 #include <unistd.h>
 #endif
 
-// code is based on the original but slightly changed to respect the newer
-// rendering apis and rendering to textures and not to 16 bitplanes like in dos
-// / cga/ega/vga times in this version the static scene "setup" and game loop
-// functions are called every loop, so compared to the dos vga rendering this is
-// more wasteful on the system ressources, but has the advantage that things
-// like vanishing level geometry like the ladders when picking up gems that lay
-// on top of it are redrawn x == left/right/horizontal position y ==
-// top/bottom/vertical   position
+// code is based on the original but slightly changed to work with current plain
+// pixel data instead of the  color 16 bitplane color palettes of cga/ega/vga
+// modes in this version the static scene "setup" and game loop functions are
+// called every loop, so compared to the dos vga rendering this is more wasteful
+// on the system ressources, but has the advantage that things like vanishing
+// level geometry like the ladders when picking up gems that lay on top of it
+// are redrawn x == left/right/horizontal position y == top/bottom/vertical
+// position
 int16_t width_ = 640;
 int16_t height_ = 350;
 int16_t fontSize = 12;
@@ -54,7 +54,10 @@ struct game game;
 const char *font_path =
     "/usr/share/fonts/truetype/freefont/FreeMono.ttf"; // linux and maybe ubuntu
                                                        // specific location
+const uint8_t staticGeo = 0x1;
+const uint8_t staticOrLadder = 0x3;
 
+bool odd(int v) { return v & 0x1; }
 SDL_Rect pRect = {};
 /*
 - x, y: upper left corner.
@@ -315,7 +318,7 @@ void staticScene() // redraw every frame
     drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
 }
 
-bool isOnLadderBarrel(position &pos) {
+bool isOnLadder(position &pos) {
   const auto &ladders =
       game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
   for (const auto &l : ladders) {
@@ -331,8 +334,8 @@ bool isOnLadderBarrel(position &pos) {
 }
 
 bool isOnLadderAldo() {
-  position midBottomAldo = game.aldo.pos + position(16, 30);
-  return isOnLadderBarrel(midBottomAldo);
+  position bottomCenterAldo = game.aldo.pos + position(16, 30);
+  return isOnLadder(bottomCenterAldo);
 }
 
 // read from surface, ladder and vanishing platform texture and return those
@@ -360,9 +363,9 @@ readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
   SDL_SetRenderTarget(renderer, currRt);
   uint8_t result = 0;
   if ((pixelSurface & 0xFFFFFF00) || (pixelSurface & 0xFFFFFF00))
-    result |= 0x1;
+    result |= staticGeo;
   if (pixelLadder & 0xFFFFFF00)
-    result |= 0x3;
+    result |= staticOrLadder;
   return result;
 }
 
@@ -370,18 +373,14 @@ bool isOutsideSink(const barrelSink &s, const barrel &b) {
   // negated intersection test, according to
   // https://helloacm.com/rectangle-intersection-test/ and
   // https://stackoverflow.com/questions/2752349/fast-rectangle-to-rectangle-intersection
-  // barrel p0 top left, p1 bottom right
-  auto p0 = b.pos;
-  auto p1 = b.pos;
-  p1.right += b.dim.width;
-  p1.down += b.dim.height;
-  // sink p2 top left, p3 bottom right
-  auto p2 = s.pos;
-  auto p3 = s.pos;
-  p3.right += s.dim.width;
-  p3.down += s.dim.height;
-  if (!(p0.right > p3.right || p0.down > p3.down || p1.right < p2.right ||
-        p1.down < p2.down))
+  position barrelTopLeft = b.pos;
+  position barrelBottomRight = b.pos + position(b.dim.width, b.dim.height);
+  position sinkTopLeft = s.pos;
+  position sinkBottomRight = s.pos + position(s.dim.width, s.dim.height);
+  if (!(barrelTopLeft.right > sinkBottomRight.right ||
+        barrelTopLeft.down > sinkBottomRight.down ||
+        barrelBottomRight.right < sinkTopLeft.right ||
+        barrelBottomRight.down < sinkTopLeft.down))
     return false;
   return true;
 }
@@ -401,20 +400,20 @@ void animUpdateLeftRight() {
 }
 
 void movementSolidGround() {
-  auto &aldo = game.aldo;
+  struct aldo &aldo = game.aldo;
   if (game.input.keySpace == false) {
     uint8_t rp = readPixel(aldo.pos + position(aldo.bottomCenter.right - 1,
                                                aldo.bottomCenter.down)) &
-                 0x3;
-    if (rp == 0x3) // has magenta vanishing line underneath
+                 staticOrLadder;
+    if (rp == staticOrLadder) // has magenta vanishing line underneath
       animUpdateLeftRight();
     else if (rp == 0 &&
              (readPixel(aldo.pos + position(aldo.bottomCenter.right - 3,
                                             aldo.bottomCenter.down)) &
-              0x3) == 0 &&
+              staticOrLadder) == 0 &&
              (readPixel(aldo.pos + position(aldo.bottomCenter.right + 1,
                                             aldo.bottomCenter.down)) &
-              0x3) == 0) {
+              staticOrLadder) == 0) {
       aldo.state = MS_FALL;
       return;
     }
@@ -457,7 +456,7 @@ void movementSolidGround() {
 }
 
 void movementJump() {
-  auto &aldo = game.aldo;
+  struct aldo &aldo = game.aldo;
   if (game.input.keyRight) {
     aldo.state = MS_JUMP | MS_ORIENTATION_RIGHT;
   } else if (game.input.keyLeft) {
@@ -481,7 +480,7 @@ void movementJump() {
         int8_t resultHeight = -verticalChange;
         do {
           if (readPixel(aldo.pos + position(15, 1 + resultHeight)) ==
-              0x1) // probably wrong offset
+              staticGeo) // probably wrong offset
           {
             game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
             break;
@@ -492,7 +491,7 @@ void movementJump() {
         int resultHeight = verticalChange;
         do {
           if (readPixel(aldo.pos + position(15, 1 + resultHeight)) &
-              0x3) // probably wrong offset
+              staticOrLadder) // probably wrong offset
           {
             game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
             goto startFall;
@@ -508,12 +507,14 @@ void movementJump() {
 }
 
 void movementInAir() {
-  auto &aldo = game.aldo;
+  struct aldo &aldo = game.aldo;
   game.aldo.jumpTime++;
   // if collision with ground, stop fall
-  if (readPixel(aldo.pos + aldo.bottomCenter + position(-2, 0)) & 0x3 ||
-      readPixel(aldo.pos + aldo.bottomCenter) & 0x3 ||
-      readPixel(aldo.pos + aldo.bottomCenter + position(2, 0)) & 0x3) {
+  if (readPixel(aldo.pos + aldo.bottomCenter + position(-2, 0)) &
+          staticOrLadder ||
+      readPixel(aldo.pos + aldo.bottomCenter) & staticOrLadder ||
+      readPixel(aldo.pos + aldo.bottomCenter + position(2, 0)) &
+          staticOrLadder) {
     game.aldo.jumpTime = 0;
     if (game.input.keyRight == false)
       aldo.state = MS_IDLE_SIDEWAYS | MS_ORIENTATION_LEFT;
@@ -524,7 +525,7 @@ void movementInAir() {
 }
 
 void movementLadder() {
-  auto &aldo = game.aldo;
+  struct aldo &aldo = game.aldo;
   if (game.input.keyUp) {
     if (isOnLadderAldo()) {
       aldo.pos.down -= 2;
@@ -543,7 +544,7 @@ void movementLadder() {
 }
 
 bool collisionCheckBarrels() {
-  const auto &apos = game.aldo.pos;
+  const position &apos = game.aldo.pos;
   for (const auto &b : game.barrels) {
     if ((apos.down + 4 <= b.pos.down + b.dim.width + b.off.y &&
          apos.down + 27 >= b.pos.down + b.off.y) &&
@@ -555,14 +556,12 @@ bool collisionCheckBarrels() {
 }
 
 bool collisionCheckChest() {
-  const auto &a = game.aldo;
+  const struct aldo &a = game.aldo;
   for (const auto &c :
        game.data.levels[game.currentLevel % game.data.levels.size()].chests) {
     // aldo graphic is e.g. 32x32, chest 16x16 ... then each of those graphics
     // has an inner rectangle thats used for collision check, like from 4 to 27
-    // in width so pixel perfect hard coded collision check here ... an
-    // improvement and alteration would be to do pixel perfect collsion checks
-    // for those graphics - the processor would be fast enough
+    // in width so pixel perfect hard coded collision check here
     if ((a.pos.down + a.chestOff.left >= c.pos.down &&
          a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width) &&
         (a.pos.right + a.chestOff.top > c.pos.right &&
@@ -573,7 +572,7 @@ bool collisionCheckChest() {
 }
 
 bool collisionCheckGems() {
-  const auto &a = game.aldo;
+  const struct aldo &a = game.aldo;
   auto &gems =
       game.data.levels[game.currentLevel % game.data.levels.size()].gems;
   for (size_t i = 0; i < gems.size();) {
@@ -592,7 +591,7 @@ bool collisionCheckGems() {
 
 bool collisionCheckFire() {
   // game.bHasFireCollision = false;
-  const auto &apos = game.aldo.pos;
+  const position &apos = game.aldo.pos;
   for (const auto &f :
        game.data.levels[game.currentLevel % game.data.levels.size()].fires) {
     if ((apos.right + 26 <= f.pos.right + f.dim.width &&
@@ -624,9 +623,7 @@ void spawnBarrel() {
         from = &sources[2]; // FIXME: what about more than three in other aldo
                             // versions?
     }
-    barrel b;
-    b.pos = from->pos;
-    game.barrels.emplace_back(b);
+    game.barrels.emplace_back(barrel(from->pos));
   }
 }
 
@@ -722,32 +719,34 @@ void gameLoop() {
     for (size_t i = 0; i < game.barrels.size();) {
       auto &b = game.barrels[i];
       if (b.state & BMS_SOLID) {
-        if (!isOnLadderBarrel(b.pos) && game.currentTime & 0xC /* */)
+        if (!isOnLadder(b.pos) && game.currentTime & 0xC /* */)
           b.state = BMS_UNKNOWN; // what about after spawning?
         else {
-          uint8_t rp = readPixel(b.pos + position(9, b.dim.height)) & 0x3;
-          if (rp != 1 || rp != 3) // 2 seems to be the layer of solids probably
-          {
-            uint8_t rp2 = readPixel(b.pos + position(11, b.dim.height)) & 0x3;
-            if (rp2 == 1 || rp2 == 3)
+          uint8_t rp =
+              readPixel(b.pos + position(9, b.dim.height)) & staticOrLadder;
+          if (rp != staticGeo || rp != staticOrLadder) {
+            uint8_t rp2 =
+                readPixel(b.pos + position(11, b.dim.height)) & staticOrLadder;
+            if (rp2 == staticGeo || rp2 == staticOrLadder)
               goto moveOn;
-            uint8_t rp3 = readPixel(b.pos + position(13, b.dim.height)) & 0x3;
-            if (rp3 == 1 || rp3 == 3)
+            uint8_t rp3 =
+                readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
+            if (rp3 == staticGeo || rp3 == staticOrLadder)
               goto moveOn;
             b.state = BMS_FALLING; // BS_FALLING; // not sure of 0x2 is falling
           } else {
           moveOn:
             if (b.state & BMS_DIR_MASK) // right
             {
-              if (readPixel(b.pos + position(0, 8)) == 0x1 ||
-                  readPixel(b.pos + position(-1, 8)) == 0x1 ||
+              if (readPixel(b.pos + position(0, 8)) == staticGeo ||
+                  readPixel(b.pos + position(-1, 8)) == staticGeo ||
                   b.state & BMS_DIR_MASK) {
                 b.state ^= (BMS_DIR_MASK | BMS_DIR_TWO);
                 b.pos.right -= 2;
               }
             } else {
-              if (readPixel(b.pos + position(14, 8)) == 0x1 ||
-                  readPixel(b.pos + position(15, 8)) == 0x1 ||
+              if (readPixel(b.pos + position(14, 8)) == staticGeo ||
+                  readPixel(b.pos + position(15, 8)) == staticGeo ||
                   b.state &
                       (BMS_DIR_MASK | BMS_DIR_TWO)) // FIXME: probably not right
               {
@@ -759,14 +758,18 @@ void gameLoop() {
         }
       } else if (b.state & BMS_FALLING) // BS_GROUND_LEFT
       {
-        uint8_t rp = readPixel(b.pos + position(9, b.dim.height)) & 0x3;
-        if (rp != 0x1 || rp != 0x3) {
-          uint8_t rp2 = readPixel(b.pos + position(11, b.dim.height)) & 0x3;
-          uint8_t rp3 = readPixel(b.pos + position(13, b.dim.height)) & 0x3;
-          if (!(rp2 == 0x1 || rp2 == 0x3) && !(rp2 == 0x1 || rp2 == 0x3))
+        uint8_t rp =
+            readPixel(b.pos + position(9, b.dim.height)) & staticOrLadder;
+        if (rp != staticGeo || rp != staticOrLadder) {
+          uint8_t rp2 =
+              readPixel(b.pos + position(11, b.dim.height)) & staticOrLadder;
+          uint8_t rp3 =
+              readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
+          if (!(rp2 == staticGeo || rp2 == staticOrLadder) &&
+              !(rp2 == staticGeo || rp2 == staticOrLadder))
             b.pos.down += 2;
         } else {
-          if (rand() & 0x1)
+          if (odd(rand()))
             b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
           else
             b.state = (BMS_DIR_MASK | BMS_UNKNOWN3 |
@@ -774,13 +777,14 @@ void gameLoop() {
         }
       } else {
         b.pos.right += 2;
-        if (!isOnLadderBarrel(b.pos)) {
+        if (!isOnLadder(b.pos)) {
           b.pos.right -= 2;
-          if (readPixel(b.pos + position(11, 11)) != 0x1)
+          if (readPixel(b.pos + position(11, 11)) != staticGeo)
             b.state = (BMS_UNKNOWN4 | BMS_FALLING); // BS_WHATEVER;
           else {
-            if (rand() & 0x1)
-              b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
+            if (odd(rand()))
+              b.state =
+                  (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
             else
               b.state = (BMS_DIR_MASK | BMS_UNKNOWN3 |
                          BMS_SOLID); // BS_DIR_RIGHT or left, not sure yet;
@@ -792,8 +796,8 @@ void gameLoop() {
            game.data.levels[game.currentLevel % game.data.levels.size()]
                .barrelSinks) {
         if (isOutsideSink(s, b)) {
-          b.pos.right -= 0xA;
-          b.pos.down -= 0xC;
+          b.pos.right -= 10;
+          b.pos.down -= 12;
           // clearBarrel(b.pos); // render a clear image at barrel location -
           // not needed with the approach to redraw every frame with "modern"
           // rendering apis
@@ -833,7 +837,7 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
   }
   game.cycleCounter++;
   // aldo movement
-  auto &aldo = game.aldo;
+  struct aldo &aldo = game.aldo;
   graphic aldoAnim;
   if (aldo.state & MS_IDLE_SIDEWAYS) {
     movementSolidGround();
@@ -855,14 +859,14 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
   if (aldo.state &
       (MS_ORIENTATION_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
   {
-    if ((readPixel(aldo.pos + position(18, game.aldo.dim.height)) & 0x3) !=
-            0x1 &&
-        (readPixel(aldo.pos + position(19, game.aldo.dim.height)) & 0x3) !=
-            0x1) {
-      if ((readPixel(aldo.pos + position(-2, game.aldo.dim.height)) & 0x3) !=
-          0x1) {
-        if ((readPixel(aldo.pos + position(-3, game.aldo.dim.height)) & 0x3) !=
-            0x1)
+    if ((readPixel(aldo.pos + position(18, game.aldo.dim.height)) &
+         staticOrLadder) != staticGeo &&
+        (readPixel(aldo.pos + position(19, game.aldo.dim.height)) &
+         staticOrLadder) != staticGeo) {
+      if ((readPixel(aldo.pos + position(-2, game.aldo.dim.height)) &
+           staticOrLadder) != staticGeo) {
+        if ((readPixel(aldo.pos + position(-3, game.aldo.dim.height)) &
+             staticOrLadder) != staticGeo)
           aldo.pos.right -= 2;
         else
           aldo.pos.right += 2;
@@ -909,12 +913,11 @@ barrelSpawnHandled: // in this implementation no sync wait is done as logic and
 }
 
 void checkGameRulesAndExitOrRestart() {
-  game.currentScore =
-      game.currentScore + game.gameTime; // uint16_t should not overflow and
-                                         // meaning is changed to seconds
+  game.currentScore += game.gameTime; // uint16_t should not overflow and
+                                      // meaning is changed to seconds
   if (game.lifesLeft) {
-    int16_t numOfWaitCalls = 0x1E; // 30
-    if (game.bWaitForUserAcceptOnExit == 0x00)
+    int16_t numOfWaitCalls = 30;
+    if (game.bWaitForUserAcceptOnExit == false)
       return;
     do {
       usleep(10000); // 300ms
