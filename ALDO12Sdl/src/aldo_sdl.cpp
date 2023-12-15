@@ -41,8 +41,7 @@ SDL_Renderer *renderer = nullptr;
 SDL_Texture *surfaceTex = nullptr; // level graphics, gems
 SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
-SDL_Texture *vanishTex =
-    nullptr; // vanishing lines that get erased when walked upon
+SDL_Texture *lineLayTex = nullptr; // vanishing lines
 SDL_Rect windowRect;
 TTF_Font *font = nullptr;
 bool isRunning = true;
@@ -224,7 +223,7 @@ void drawGraphicPositioned(const graphicPositioned &g) {
 void advanceLevel() {
   // clear vanishing platforms
   SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, vanishTex);
+  SDL_SetRenderTarget(renderer, lineLayTex);
 
   if (game.currentLevel == game.data.levels.size()) {
     game.levelRound++;
@@ -289,7 +288,7 @@ void staticScene() // redraw every frame
     else if (ln.color == 3) {
       r1 = 255;
       b1 = 255;
-      SDL_SetRenderTarget(renderer, vanishTex);
+      SDL_SetRenderTarget(renderer, lineLayTex);
     }
     SDL_SetRenderDrawColor(renderer, r1, g1, b1, a1);
     // FIXME: something with this vanishing / dotted line, off by one and
@@ -360,7 +359,7 @@ readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
   SDL_RenderReadPixels(renderer, &where, 0, &pixelSurface, 1);
   SDL_SetRenderTarget(renderer, laddersTex);
   SDL_RenderReadPixels(renderer, &where, 0, &pixelLadder, 1);
-  SDL_SetRenderTarget(renderer, vanishTex);
+  SDL_SetRenderTarget(renderer, lineLayTex);
   SDL_RenderReadPixels(renderer, &where, 0, &pixelVanishing, 1);
   SDL_SetRenderTarget(renderer, currRt);
   uint8_t result = 0;
@@ -390,7 +389,7 @@ bool isOutsideSink(const barrelSink &s, const barrel &b) {
 void animUpdateLeftRight() {
   color c;
   SDL_Texture *currRt = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, vanishTex);
+  SDL_SetRenderTarget(renderer, lineLayTex);
   SDL_GetRenderDrawColor(renderer, &c.r, &c.g, &c.b, &c.a);
   SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
   SDL_RenderDrawPoint(renderer, game.aldo.pos.down + game.aldo.dim.height,
@@ -977,22 +976,22 @@ int initSDL() {
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   dynamicTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
-  vanishTex =
+  lineLayTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(vanishTex, SDL_BLENDMODE_ADD);
+  SDL_SetTextureBlendMode(lineLayTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureColorMod(surfaceTex, 255, 255, 255);
   SDL_SetTextureColorMod(laddersTex, 255, 255, 255);
   SDL_SetTextureColorMod(dynamicTex, 255, 255, 255);
-  SDL_SetTextureColorMod(vanishTex, 255, 255, 255);
+  SDL_SetTextureColorMod(lineLayTex, 255, 255, 255);
   SDL_SetTextureAlphaMod(surfaceTex, 255);
   SDL_SetTextureAlphaMod(laddersTex, 255);
   SDL_SetTextureAlphaMod(dynamicTex, 255);
-  SDL_SetTextureAlphaMod(vanishTex, 255);
+  SDL_SetTextureAlphaMod(lineLayTex, 255);
   if (dynamicTex == NULL || surfaceTex == NULL || laddersTex == NULL ||
-      vanishTex == NULL) {
+      lineLayTex == NULL) {
     printf("Unable to create texture : %s", SDL_GetError());
     return -6;
   }
@@ -1015,7 +1014,7 @@ void sdlShutdown() {
   SDL_DestroyTexture(surfaceTex);
   SDL_DestroyTexture(laddersTex);
   SDL_DestroyTexture(dynamicTex);
-  SDL_DestroyTexture(vanishTex);
+  SDL_DestroyTexture(lineLayTex);
   SDL_DestroyWindow(window);
   SDL_DestroyRenderer(renderer);
   IMG_Quit();
