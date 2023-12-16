@@ -4,6 +4,8 @@
 #include <SDL2/SDL_render.h>
 
 #define DEBUG_DRAW
+#define DEBUG_LOG
+#define DEBUG_SLOWMOTION
 
 #if defined(DEBUG_DRAW)
 extern SDL_Renderer *renderer;
@@ -13,6 +15,7 @@ extern SDL_Texture *dynamicTex;
 extern SDL_Texture *lineLayTex;
 extern SDL_Texture *debugTex;
 #endif
+
 // from: https://stackoverflow.com/questions/34255820/save-sdl-texture-to-file
 void save_texture(const char *file_name, SDL_Renderer *renderer,
                   SDL_Texture *texture) {
@@ -51,13 +54,7 @@ void debugDraw(const position &pos) {
   SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
   SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
   SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, lineLayTex);
+  SDL_SetRenderTarget(renderer, debugTex);
   SDL_RenderDrawPoint(renderer, pos.right, pos.down);
   SDL_SetRenderTarget(renderer, target);
   SDL_SetRenderDrawColor(renderer, r, g, b, a);

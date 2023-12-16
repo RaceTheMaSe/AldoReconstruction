@@ -918,14 +918,15 @@ graphic moveAldo() {
     aldoAnim = animLadder();
   }
 
-  debugDraw(aldo.pos); // top left
-  debugDraw(
-      aldo.pos +
-      aldo.bottomCenter); // aldo feet center for movement and collision checks
-  debugDraw(aldo.pos + position(24, -ALDO_TORSO_HEIGHT));
-  debugDraw(aldo.pos + position(25, -ALDO_TORSO_HEIGHT));
-  debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
-  debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
+  // debugDraw(aldo.pos); // top left
+  // debugDraw(
+  //     aldo.pos +
+  //     aldo.bottomCenter); // aldo feet center for movement and collision
+  //     checks
+  // debugDraw(aldo.pos + position(24, -ALDO_TORSO_HEIGHT));
+  // debugDraw(aldo.pos + position(25, -ALDO_TORSO_HEIGHT));
+  // debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
+  // debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
 
   // if (aldo.state &
   //     (MS_MOVE_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
@@ -1089,6 +1090,12 @@ int initSDL() {
   SDL_SetTextureAlphaMod(laddersTex, 255);
   SDL_SetTextureAlphaMod(dynamicTex, 255);
   SDL_SetTextureAlphaMod(lineLayTex, 255);
+
+#if defined(DEBUG_DRAW)
+  SDL_SetTextureBlendMode(debugTex, SDL_BLENDMODE_ADD);
+  SDL_SetTextureColorMod(debugTex, 255, 255, 255);
+  SDL_SetTextureAlphaMod(debugTex, 255);
+#endif
   if (dynamicTex == NULL || surfaceTex == NULL || laddersTex == NULL ||
       lineLayTex == NULL) {
     printf("Unable to create texture : %s", SDL_GetError());
@@ -1224,9 +1231,11 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     default:
       break;
     }
+#ifdef DEBUG_LOG
     fprintf(stderr, "Aldo Pos: %i,%i - State: 0x%X - Input: 0x%X\n",
             game.aldo.pos.right, game.aldo.pos.down, game.aldo.state,
             *(uint8_t *)&game.input);
+#endif
     SDL_SetRenderTarget(renderer, nullptr);
     composeAndRender();
 
@@ -1234,10 +1243,12 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     int32_t frameTime = std::max(int32_t(0), end - (int32_t)start);
     // debug addition:
     int32_t sleepTime = std::max(int32_t(0), 1000 * 20 - frameTime);
-    if (sleepTime != 0)
+    if (sleepTime > 0)
+#ifdef DEBUG_SLOWMOTION
+      usleep(80000);
+#else
       usleep(sleepTime);
-    else
-      printf("Skip sleep\n");
+#endif
   }
   sdlShutdown();
   return 0;
