@@ -218,6 +218,17 @@ void processInput() {
   if (keyboardState[SDL_SCANCODE_ESCAPE]) {
     isRunning = false;
   }
+  // added this to exit with any key
+  if (game.state == GS_GAMEOVER) {
+    static bool hasReleasedKeys = false;
+    if (!game.input.keyRight && !game.input.keyLeft && !game.input.keyUp &&
+        !game.input.keyDown && !game.input.keySpace && !game.input.keyEscape)
+      hasReleasedKeys = true;
+    if (hasReleasedKeys && game.input.keyRight || game.input.keyLeft ||
+        game.input.keyUp || game.input.keyDown || game.input.keySpace ||
+        game.input.keyEscape)
+      isRunning = false;
+  }
 }
 
 void renderIntroScreen() {
