@@ -299,8 +299,8 @@ void drawGraphicPositioned(const graphicPositioned &g) {
 
 void advanceLevel() {
   // clear vanishing platforms
-  SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, lineLayTex);
+  SDL_RenderClear(renderer);
 
   if (game.currentLevel == game.data.levels.size()) {
     game.levelRound++;
@@ -312,6 +312,22 @@ void advanceLevel() {
   }
   game.previousLevel = game.currentLevel;
   game.bRoundEnd = false;
+  int16_t gameTimeNext =
+      (int16_t)gameTimeStart -
+      (int16_t)(gameTimeDecrease *
+                ((game.currentLevel + 1) +
+                 (aldoLifesLeftStart -
+                  game.lifesLeft))); // NOTE: own interpretation from
+                                     // observation - did not recongized where
+                                     // this is calculated;
+  if (gameTimeNext <= 0) {
+    game.lifesLeft = 0;
+    game.gameTime = 0;
+    game.bRoundEnd = true;
+    game.bGameOver = true;
+  } else
+    game.gameTime = gameTimeNext;
+
   struct levelData &lvl =
       game.data.levels[game.currentLevel % game.data.levels.size()];
   for (auto &c : lvl.gems)
@@ -623,13 +639,10 @@ bool collisionCheckChest() {
   const struct aldo &a = game.aldo;
   for (const auto &c :
        game.data.levels[game.currentLevel % game.data.levels.size()].chests) {
-    // aldo graphic is e.g. 32x32, chest 16x16 ... then each of those graphics
-    // has an inner rectangle thats used for collision check, like from 4 to 27
-    // in width so pixel perfect hard coded collision check here
-    if ((a.pos.down + a.chestOff.left >= c.pos.down &&
-         a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width) &&
-        (a.pos.right + a.chestOff.top > c.pos.right &&
-         a.pos.down + a.chestOff.top <= c.pos.down + c.dim.height))
+    if (a.pos.down + a.chestOff.left >= c.pos.down &&
+        a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width &&
+        a.pos.right + a.chestOff.top > c.pos.right &&
+        a.pos.down + a.chestOff.top <= c.pos.down + c.dim.height)
       return true;
   }
   return false;
@@ -884,18 +897,13 @@ void countDown() {
   time_t timeSinceEpoch = time(nullptr);
   if (timeSinceEpoch != game.lastTimeCheckSecond) // one second has passed
   {
-    // game.lastTimeCheckSecond=timeSinceEpoch;
-    size_t time = game.gameTime; //--;
-    if (time == 1)               // time is up
+    game.lastTimeCheckSecond = timeSinceEpoch;
+    size_t time = game.gameTime--;
+    if (time == 1) // time is up
     {
       game.bRoundEnd = true;
-      game.currentLevel--;
       game.lifesLeft--;
     }
-    // removed as due to contanst redrawing this is done in staticScene()
-    // SDL_SetRenderTarget(renderer, surfaceTex);
-    // renderText(renderer,1,1,game.timeString.c_str(),font);
-    // SDL_SetRenderTarget(renderer, dynamicTex);
   }
   game.cycleCounter++;
 }
@@ -975,6 +983,7 @@ void collisionChecks() {
   if (collisionCheckChest()) {
     game.bRoundEnd = true;
     game.currentLevel++;
+    game.score += game.gameTime;
   }
   if (game.input.keyEscape) {
     game.bWaitForUserAcceptOnExit = false;
@@ -997,20 +1006,16 @@ void collisionChecks() {
 }
 
 void gameLoop() {
-  // do {
   game.tickTock = true; //! game.tickTock; // original does this to load balance
   // if (game.tickTock)    // barrel movement in half the loops
   //   updateBarrels();
-  // countDown();
+  countDown();
   graphic aldoAnim = moveAldo();
   drawAnims(aldoAnim);
-  // collisionChecks();
-  // } while(game.bRoundEnd==false);
+  collisionChecks();
 }
 
 void checkGameRulesAndExitOrRestart() {
-  game.currentScore += game.gameTime; // uint16_t should not overflow and
-                                      // meaning is changed to seconds
   if (game.lifesLeft) {
     int16_t numOfWaitCalls = 30;
     if (game.bWaitForUserAcceptOnExit == false)
@@ -1169,7 +1174,7 @@ void drawBackground(color c) {
 
 int main(int argc, char **argv) {
   if (argc < 2) {
-    fprintf(stderr, "\
+    fprintf(stdout, "\
 A non working reinterpretation - loads resources from \"Aldo´s Adventures\" and \"Aldo Again\" binaries\n\n\
 Usage: AldoSDL [NumBarrels] Path-To-ALDO[2].exe\n\
 [] is an optional argument\n\n\
@@ -1236,7 +1241,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
       break;
     }
 #ifdef DEBUG_LOG
-    fprintf(stderr, "Aldo Pos: %i,%i - State: 0x%X - Input: 0x%X\n",
+    fprintf(stdout, "Aldo Pos: %i,%i - State: 0x%X - Input: 0x%X\n",
             game.aldo.pos.right, game.aldo.pos.down, game.aldo.state,
             *(uint8_t *)&game.input);
 #endif

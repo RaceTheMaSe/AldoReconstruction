@@ -422,12 +422,16 @@ enum gameState {
   GS_GAMEOVER
 };
 
+static uint8_t gameTimeStart = 96;
+static uint8_t gameTimeDecrease = 3;
+static uint8_t aldoLifesLeftStart = 4;
+
 struct game {
   inputState input;
   uint8_t numOfActiveBarrels = 8;
-  uint8_t gameTime = 96; // original does it like 0x96  - really 96 seconds, so
-                         // every nibble represents one digit of the time
-  uint16_t currentScore = 0;
+  uint8_t gameTime =
+      gameTimeStart; // original does it like 0x96  - really 96 seconds, so
+                     // every nibble represents one digit of the time
   gameState state = GS_NONE;
   size_t currentLevel = 0;
   size_t previousLevel = 0;
@@ -435,7 +439,7 @@ struct game {
   std::string timeString;
   std::string scoreString;
   size_t score = 0;
-  size_t lifesLeft = 4;
+  int8_t lifesLeft = aldoLifesLeftStart;
   bool tickTock = false;
   barrelSpawnMode spawnMode = SM_DELAYING;
   size_t spawnDelay = 1;
