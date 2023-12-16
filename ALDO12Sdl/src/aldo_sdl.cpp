@@ -96,7 +96,7 @@ const uint8_t staticOrLadder = 0x3;
   game.aldo.state = JUMP_RIGHT;                                                \
   game.aldo.pos.right += 2
 
-#define STOP_JUMP() game.aldo.jumpTime = 0x1F - game.aldo.jumpTime
+#define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
 uint8_t readPixel(position pos);
 
@@ -535,12 +535,13 @@ void movementJump() {
     APPLY_JUMP_LEFT();
   } else {
     // begin fall after half time
-    if (!isAldoOnLadder() && game.aldo.jumpTime > 15)
+    if (!isAldoOnLadder() &&
+        game.aldo.jumpTime > 30) // FIXME: 15 replaced by 30 so it works
       goto startFall;
     else
       game.aldo.state = MS_JUMP;
   }
-  if (game.aldo.jumpTime != 31) {
+  if (game.aldo.jumpTime != 30) {
     game.aldo.jumpTime++;
     int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange != 0) {
@@ -559,12 +560,14 @@ void movementJump() {
       // else if downwards trajectory AND sideways movement input -
       // check if hitting something solid (static or ladder) in this loop
       else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
+        int16_t numLoops = verticalChange;
         int16_t currHeight = verticalChange;
         do {
           if (checkAldoRelativePosStaticAndLadder(15, 30 + currHeight))
             goto startFall;
-          currHeight--;
-        } while (currHeight);
+          numLoops--;
+          currHeight++;
+        } while (numLoops);
       }
     }
     game.aldo.pos.down += verticalChange;
@@ -577,14 +580,14 @@ startFall:
 
 void movementInAir() {
   game.aldo.airTime++;
-  // if collision with ground, stop fall
   if (checkFeet(-3, 0) || checkFeet(-1, 0) || checkFeet(1, 0)) {
+    // stop fall
     game.aldo.airTime = 0;
     if (game.input.keyRight)
       game.aldo.state = MOVE_RIGHT;
     else // prefer to orient left
       game.aldo.state = MOVE_LEFT;
-  } else
+  } else // keep falling
     game.aldo.pos.down += 2;
 }
 
