@@ -29,8 +29,9 @@
 // called every loop, so compared to the dos vga rendering this is more wasteful
 // on the system ressources, but has the advantage that things like vanishing
 // level geometry like the ladders when picking up gems that lay on top of it
-// are redrawn x == left/right/horizontal position y == top/bottom/vertical
-// position
+// are redrawn
+// x == left/right/horizontal position
+// y == top/bottom/vertical position
 int16_t width_ = 640;
 int16_t height_ = 350;
 int16_t fontSize = 12;
@@ -94,7 +95,43 @@ const uint8_t staticOrLadder = 0x3;
 
 #define STOP_JUMP() game.aldo.jumpTime = 0x1F - game.aldo.jumpTime
 
+uint8_t readPixel(position pos);
+
+// helper functions
 bool odd(int v) { return v & 0x1; }
+bool even(int v) { return v & 0x2; }
+
+bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
+
+bool checkFeet(const position &offset) {
+  return isWalkable(game.aldo.pos + game.aldo.bottomCenter + offset);
+}
+
+bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
+
+bool checkAldoRelativePosStatic(int right, int down) {
+  return readPixel(game.aldo.pos + position(right, down)) == staticGeo;
+}
+
+bool checkAldoRelativePosStaticAndLadder(int right, int down) {
+  return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
+}
+
+uint8_t getFeet(int right, int down) {
+  return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
+                    position(right, down)) &
+          staticOrLadder);
+}
+
+inline bool isMovingLeft() { return game.aldo.state & MS_MOVE_LEFT; }
+inline bool isMovingRight() { return game.aldo.state & MS_MOVE_RIGHT; }
+
+template <typename T> T clamp(T x, T a, T b) {
+  return x < a ? a : x > b ? b : x;
+}
+
+// helper functions end
+
 SDL_Rect pRect = {};
 /*
 - x, y: upper left corner.
@@ -486,28 +523,6 @@ void vanishLine() {
   SDL_SetRenderTarget(renderer, currRt);
 }
 
-bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
-
-bool checkFeet(const position &offset) {
-  return isWalkable(game.aldo.pos + game.aldo.bottomCenter + offset);
-}
-
-bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
-
-bool checkAldoRelativePosStatic(int right, int down) {
-  return readPixel(game.aldo.pos + position(right, down)) == staticGeo;
-}
-
-bool checkAldoRelativePosStaticAndLadder(int right, int down) {
-  return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
-}
-
-uint8_t getFeet(int right, int down) {
-  return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
-                    position(right, down)) &
-          staticOrLadder);
-}
-
 void movementSolidGround() {
   struct aldo &aldo = game.aldo;
   if (game.input.keySpace == false) {
@@ -689,15 +704,15 @@ void spawnBarrel() {
     time_t currTime = time(nullptr);
     if (currTime == game.gameTime)
       return;
-    if (game.cycleCounter & 0x1)
+    if (odd(game.cycleCounter))
       return;
     std::vector<barrelSource> &sources =
         game.data.levels[game.currentLevel % game.data.levels.size()]
             .barrelSources;
     barrelSource *from = &sources[0];
-    if (sources.size() != 1 && game.gameTime & 0x2) {
+    if (sources.size() != 1 && even(game.gameTime)) {
       from = &sources[1];
-      if (sources.size() != 2 && game.cycleCounter & 0x2)
+      if (sources.size() != 2 && even(game.cycleCounter))
         from = &sources[2]; // FIXME: what about more than three in other aldo
                             // versions?
     }
@@ -707,11 +722,11 @@ void spawnBarrel() {
 
 graphic animRun() {
   const auto &anims = game.data.aldoAnims;
-  if ((game.aldo.state & 0x80) == 0x00) // game movement left
+  if (!isMovingRight()) // movement left
   {
     uint16_t x = game.aldo.pos.right & 0x1F;
     return anims.runLeft[x % anims.runLeft.size()];
-  } else // game movement right
+  } else // movement right
   {
     uint16_t x = game.aldo.pos.right & 0x1F;
     return anims.runRight[x % anims.runRight.size()];
@@ -720,9 +735,9 @@ graphic animRun() {
 
 graphic animJump() {
   const auto &anims = game.data.aldoAnims;
-  if (!(game.aldo.state & MS_MOVE_RIGHT))
-    return anims.jumpLeft;
-  return anims.jumpRight;
+  if (isMovingRight())
+    return anims.jumpRight;
+  return anims.jumpLeft;
 }
 
 graphic animFall() { return game.data.aldoAnims.fall; }
@@ -777,10 +792,6 @@ void animAldo(const graphic &anim) {
     SDL_SetRenderDrawColor(renderer, r, g, b, a);
   }
   SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
-}
-
-template <typename T> T clamp(T x, T a, T b) {
-  return x < a ? a : x > b ? b : x;
 }
 
 void updateBarrels() {

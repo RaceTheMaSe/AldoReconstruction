@@ -240,7 +240,7 @@ struct aldo {
   dimension dim = dimension(20, 8);
   uint8_t state; // moveState
   int8_t jumpTime = 0;
-  int8_t airTime = 0;
+  int16_t airTime = 0;
   frame chestOff = frame(15, 15, 16, 16);
   frame barrelOff = frame(27, 4, 14, 24);
   position bottomCenter = position(16, 30);
