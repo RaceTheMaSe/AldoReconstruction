@@ -22,6 +22,7 @@
 #include <SDL2/SDL_syswm.h>
 #include <unistd.h>
 #endif
+#include "debug.h"
 
 // code is based on the original but slightly changed to work with current plain
 // pixel data instead of the 16 bitplane color palettes of cga/ega/vga
@@ -118,6 +119,8 @@ bool checkAldoRelativePosStaticAndLadder(int right, int down) {
 }
 
 uint8_t getFeet(int right, int down) {
+  position p = game.aldo.pos + game.aldo.bottomCenter + position(right, down);
+  debugDraw(p);
   return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
                     position(right, down)) &
           staticOrLadder);
@@ -156,51 +159,6 @@ void renderText(SDL_Renderer *renderer, int x, int y, const char *text,
   SDL_FreeSurface(surface);
   SDL_RenderCopy(renderer, tempTex, NULL, &tempRect);
   SDL_DestroyTexture(tempTex);
-}
-
-// from: https://stackoverflow.com/questions/34255820/save-sdl-texture-to-file
-void save_texture(const char *file_name, SDL_Renderer *renderer,
-                  SDL_Texture *texture) {
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, texture);
-  int width, height;
-  SDL_QueryTexture(texture, NULL, NULL, &width, &height);
-  SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32, 0, 0, 0, 0);
-  SDL_RenderReadPixels(renderer, NULL, surface->format->format, surface->pixels,
-                       surface->pitch);
-  IMG_SavePNG(surface, file_name);
-  SDL_FreeSurface(surface);
-  SDL_SetRenderTarget(renderer, target);
-}
-
-void debugStore() {
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  save_texture("_statics.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  save_texture("_ladders.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  save_texture("_dynamic.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  save_texture("_vanish_.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, target);
-}
-
-void debugDraw(const position &pos) {
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_SetRenderTarget(renderer, target);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
 void processEvents() {
@@ -958,8 +916,6 @@ graphic moveAldo() {
     aldoAnim = animLadder();
   }
 
-#define DEBUG_DRAW
-#if defined(DEBUG_DRAW)
   debugDraw(aldo.pos); // top left
   debugDraw(
       aldo.pos +
@@ -969,7 +925,7 @@ graphic moveAldo() {
   debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
   debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
   // debugStore();
-#endif
+
   // if (aldo.state &
   //     (MS_MOVE_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
   // {
