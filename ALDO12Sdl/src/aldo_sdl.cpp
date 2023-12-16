@@ -472,7 +472,7 @@ bool isOutsideSink(const barrelSink &s, const barrel &b) {
   return true;
 }
 
-void animUpdateLeftRight() {
+void vanishLine() {
   color c;
   SDL_Texture *currRt = SDL_GetRenderTarget(renderer);
   SDL_SetRenderTarget(renderer, lineLayTex);
@@ -486,9 +486,6 @@ void animUpdateLeftRight() {
   SDL_SetRenderTarget(renderer, currRt);
 }
 
-bool isVanishingWalkable(int right, int down) {
-  return (readPixel(position(right, down)) & staticOrLadder) == staticOrLadder;
-}
 bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
 
 bool checkFeet(const position &offset) {
@@ -505,13 +502,19 @@ bool checkAldoRelativePosStaticAndLadder(int right, int down) {
   return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
 }
 
+uint8_t getFeet(int right, int down) {
+  return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
+                    position(right, down)) &
+          staticOrLadder);
+}
+
 void movementSolidGround() {
   struct aldo &aldo = game.aldo;
   if (game.input.keySpace == false) {
-    bool rp = isVanishingWalkable(-1, 0);
-    if (rp)
-      animUpdateLeftRight();
-    else if (!rp && !isVanishingWalkable(-3, 0) && !isVanishingWalkable(1, 0)) {
+    uint8_t rp = getFeet(-1, 0);
+    if (rp == staticOrLadder) // has magenta vanishing line underneath
+      vanishLine();
+    else if (rp == 0 && getFeet(-3, 0) == 0 && getFeet(1, 0) == 0) {
       aldo.state = MS_FALL;
       return;
     }
