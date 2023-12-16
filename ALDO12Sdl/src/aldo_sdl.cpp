@@ -817,7 +817,7 @@ void updateBarrels() {
               readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
           if (rp3 == staticGeo || rp3 == staticOrLadder)
             goto moveOn;
-          b.state = BMS_FALLING; // BS_FALLING; // not sure of 0x2 is falling
+          b.state = BMS_FALLING; // BS_FALLING; // not sure if 0x2 is falling
         } else {
         moveOn:
           if (b.state & BMS_DIR_MASK) // right
@@ -826,7 +826,7 @@ void updateBarrels() {
                 readPixel(b.pos + position(-1, 8)) == staticGeo ||
                 b.state & BMS_DIR_MASK) {
               b.state ^= (BMS_DIR_MASK | BMS_DIR_TWO);
-              b.pos.right -= 2;
+              b.pos.right -= 2; // roll left
             }
           } else {
             if (readPixel(b.pos + position(14, 8)) == staticGeo ||
@@ -835,7 +835,7 @@ void updateBarrels() {
                     (BMS_DIR_MASK | BMS_DIR_TWO)) // FIXME: probably not right
             {
               b.state ^= (BMS_DIR_MASK | BMS_DIR_TWO);
-              b.pos.right += 2;
+              b.pos.right += 2; // roll right
             }
           }
         }
@@ -851,7 +851,7 @@ void updateBarrels() {
             readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
         if (!(rp2 == staticGeo || rp2 == staticOrLadder) &&
             !(rp2 == staticGeo || rp2 == staticOrLadder))
-          b.pos.down += 2;
+          b.pos.down += 2; // fall down
       } else {
         if (odd(rand()))
           b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
@@ -860,9 +860,9 @@ void updateBarrels() {
                      BMS_SOLID); // BS_DIR_RIGHT or left, not sure yet;
       }
     } else {
-      b.pos.right += 2;
+      b.pos.right += 2; // right
       if (!isOnLadder(b.pos)) {
-        b.pos.right -= 2;
+        b.pos.right -= 2; // left
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
           b.state = (BMS_UNKNOWN4 | BMS_FALLING); // BS_WHATEVER;
         else {
