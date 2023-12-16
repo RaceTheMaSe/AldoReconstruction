@@ -456,12 +456,20 @@ bool isAldoOnLadder() {
   return isOnLadder(bottomCenterAldo);
 }
 
-bool isAldoOnLadderVicinityCheck() {
+bool isAldoOnLadderUpCheck() {
   game.aldo.pos.down -= 2;
   bool bIsOnLadder = isAldoOnLadder();
   game.aldo.pos.down += 2;
   return bIsOnLadder;
 }
+
+bool isAldoOnLadderDownCheck() {
+  game.aldo.pos.down += 2;
+  bool bIsOnLadder = isAldoOnLadder();
+  game.aldo.pos.down -= 2;
+  return bIsOnLadder;
+}
+
 // read from surface, ladder and vanishing platform texture and return those
 // encoded in bits 0 (surface,platforms) and 1 (ladder)
 uint8_t
@@ -534,13 +542,13 @@ void movementSolidGround() {
       return;
     }
     if (game.input.keyUp) {
-      if (isAldoOnLadderVicinityCheck()) {
+      if (isAldoOnLadderUpCheck()) {
         APPLY_UP();
         return;
       }
     }
     if (game.input.keyDown) {
-      if (isAldoOnLadderVicinityCheck()) {
+      if (isAldoOnLadderDownCheck()) {
         APPLY_DOWN();
         return;
       }
@@ -588,8 +596,8 @@ void movementJump() {
           currHeight--;
         } while (currHeight);
       }
-      // else if downwards trajectory / falling AND sideways movement input -
-      // check if hit something solid (ground, obstacle or ladder)
+      // else if downwards trajectory AND sideways movement input -
+      // check if hitting something solid (static or ladder) in this loop
       else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
         int16_t currHeight = verticalChange;
         do {
@@ -603,7 +611,7 @@ void movementJump() {
     return;
   }
 startFall:
-  game.aldo.state ^= MS_JUMP; // FIXME: is XOR or better mask out MS_JUMP?
+  game.aldo.state ^= MS_JUMP; // FIXME: XOR ... should mask out MS_JUMP instead?
   game.aldo.state |= MS_FALL;
 }
 
