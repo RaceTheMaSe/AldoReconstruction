@@ -454,9 +454,9 @@ readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
   SDL_RenderReadPixels(renderer, &where, 0, &pixelVanishing, 1);
   SDL_SetRenderTarget(renderer, currRt);
   uint8_t result = 0;
-  if ((pixelSurface & 0xFFFFFF00) || (pixelSurface & 0xFFFFFF00))
+  if ((pixelSurface & 0xFFFFFF00) || (pixelVanishing & 0xFFFFFF00))
     result |= staticGeo;
-  if (pixelLadder & 0xFFFFFF00)
+  if (pixelLadder /*& 0xFFFFFF00*/)
     result |= staticOrLadder;
   return result;
 }
@@ -536,7 +536,7 @@ void movementJump() {
   } else {
     // begin fall after half time
     if (!isAldoOnLadder() &&
-        game.aldo.jumpTime > 30) // FIXME: 15 replaced by 30 so it works
+        game.aldo.jumpTime > 15) // FIXME: 15 replaced by 30 so it works
       goto startFall;
     else
       game.aldo.state = MS_JUMP;
@@ -907,7 +907,8 @@ graphic moveAldo() {
   if (aldo.state & MS_WALK) {
     movementSolidGround();
     aldoAnim = animRun();
-  } else if (aldo.state & MS_JUMP) {
+  } else if (aldo.state & MS_JUMP) { // FIXME: falling part of jump not obvious
+                                     // if handled here or as movement in air
     movementJump();
     aldoAnim = animJump();
   } else if (aldo.state & MS_FALL) {

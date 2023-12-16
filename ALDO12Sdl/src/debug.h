@@ -5,7 +5,7 @@
 
 #define DEBUG_DRAW
 #define DEBUG_LOG
-#define DEBUG_SLOWMOTION
+// #define DEBUG_SLOWMOTION
 
 #if defined(DEBUG_DRAW)
 extern SDL_Renderer *renderer;
