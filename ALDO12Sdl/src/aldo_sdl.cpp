@@ -67,6 +67,31 @@ const uint8_t staticOrLadder = 0x3;
 #define MOVE_DOWN MS_LADDER_ACTION | MS_LADDER_DOWN
 #define MOVE_UP MS_LADDER_ACTION | MS_LADDER_UP
 #define MOVE_SIDEWAYS (MS_MOVE_RIGHT | MS_MOVE_LEFT)
+
+#define APPLY_DOWN()                                                           \
+  game.aldo.state = MOVE_DOWN;                                                 \
+  game.aldo.pos.down += 2
+
+#define APPLY_UP()                                                             \
+  game.aldo.state = MOVE_UP;                                                   \
+  game.aldo.pos.down -= 2
+
+#define APPLY_RIGHT()                                                          \
+  game.aldo.pos.right += 2;                                                    \
+  game.aldo.state = MOVE_RIGHT
+
+#define APPLY_LEFT()                                                           \
+  game.aldo.pos.right -= 2;                                                    \
+  game.aldo.state = MOVE_LEFT
+
+#define APPLY_JUMP_RIGHT()                                                     \
+  game.aldo.state = JUMP_RIGHT;                                                \
+  game.aldo.pos.right += 2
+
+#define APPLY_JUMP_LEFT()                                                      \
+  game.aldo.state = JUMP_LEFT;                                                 \
+  game.aldo.pos.right -= 2
+
 bool odd(int v) { return v & 0x1; }
 SDL_Rect pRect = {};
 /*
@@ -479,24 +504,20 @@ void movementSolidGround() {
     }
     if (game.input.keyUp) {
       if (isAldoOnLadderVicinityCheck()) {
-        aldo.state = MOVE_UP;
-        aldo.pos.down -= 2;
+        APPLY_UP();
         return;
       }
     }
     if (game.input.keyDown) {
       if (isAldoOnLadderVicinityCheck()) {
-        aldo.state = MOVE_DOWN;
-        aldo.pos.down += 2;
+        APPLY_DOWN();
         return;
       }
     }
     if (game.input.keyRight) {
-      aldo.pos.right += 2;
-      aldo.state = MOVE_RIGHT;
+      APPLY_RIGHT();
     } else if (game.input.keyLeft) {
-      aldo.pos.right -= 2;
-      aldo.state = MOVE_LEFT;
+      APPLY_LEFT();
     }
   } else // jump input
   {
@@ -510,94 +531,89 @@ void movementSolidGround() {
 
 void movementJump() {
   if (game.input.keyRight) {
-    game.aldo.state = JUMP_RIGHT;
-    game.aldo.pos.right += 2;
+    APPLY_JUMP_RIGHT();
   } else if (game.input.keyLeft) {
-    game.aldo.state = JUMP_LEFT;
-    game.aldo.pos.right -= 2;
+    APPLY_JUMP_LEFT();
   } else {
     // begin fall after half time
-    if (!isAldoOnLadder() && game.aldo.jumpTime > 15) {
-    startFall:
-      game.aldo.state ^= MS_JUMP; // FIXME: XOR or better mask out MS_JUMP?
-      game.aldo.state |= MS_FALL;
-      return;
-    } else
+    if (!isAldoOnLadder() && game.aldo.jumpTime > 15)
+      goto startFall;
+    else
       game.aldo.state = MS_JUMP;
   }
-  if (game.aldo.jumpTime != 30) {
+  if (game.aldo.jumpTime != 31) {
     game.aldo.jumpTime++;
-    int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime << 1];
+    int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange != 0) {
       // negativ == up, positive == down
-      if (verticalChange < 0) {
+      if (verticalChange < 1) {
         // if hit ceiling, apply jump but start fall part in next loop
-        int8_t resultHeight = -verticalChange;
+        int16_t currHeight = -verticalChange;
         do {
-          if (readPixel(game.aldo.pos + position(15, 1 + resultHeight)) ==
-              staticGeo) // probably wrong offset
-          {
+          if (readPixel(game.aldo.pos + position(15, 1 + currHeight)) ==
+              staticGeo) {
             game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
             break; // apply jump
           }
-          resultHeight--;
-        } while (resultHeight);
+          currHeight--;
+        } while (currHeight);
       }
       // else if downwards trajectory / falling AND sideways movement input -
       // check if hit something solid (ground, obstacle or ladder)
-      else if (game.aldo.state & MOVE_SIDEWAYS) {
-        int resultHeight = verticalChange;
+      else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
+        int16_t currHeight = verticalChange;
         do {
-          if (readPixel(game.aldo.pos + position(15, 1 + resultHeight)) &
-              staticOrLadder) // probably wrong offset
-          {
-            game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
+          if (readPixel(game.aldo.pos + position(15, 30 + currHeight)) &
+              staticOrLadder) {
             goto startFall;
           }
-          resultHeight--;
-        } while (resultHeight);
+          currHeight--;
+        } while (currHeight);
       }
     }
     game.aldo.pos.down += verticalChange;
     return;
   }
-  goto startFall;
+startFall:
+  game.aldo.state ^= MS_JUMP; // FIXME: is XOR or better mask out MS_JUMP?
+  game.aldo.state |= MS_FALL;
 }
 
+bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
+
+bool checkFeet(const position &offset) {
+  return isWalkable(game.aldo.pos + game.aldo.bottomCenter + offset);
+}
+
+bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
+
 void movementInAir() {
-  game.aldo.jumpTime++;
+  game.aldo.airTime++;
   // if collision with ground, stop fall
-  if (readPixel(game.aldo.pos + game.aldo.bottomCenter + position(-2, 0)) &
-          staticOrLadder ||
-      readPixel(game.aldo.pos + game.aldo.bottomCenter) & staticOrLadder ||
-      readPixel(game.aldo.pos + game.aldo.bottomCenter + position(2, 0)) &
-          staticOrLadder) {
-    game.aldo.jumpTime = 0;
-    if (!game.input.keyRight == false)
-      game.aldo.state = MS_WALK | MS_MOVE_LEFT; // prefer to orient left
+  if (checkFeet(-2, 0) || checkFeet(0, 0) || checkFeet(2, 0)) {
+    game.aldo.airTime = 0;
+    if (game.input.keyRight == false)
+      game.aldo.state = MOVE_LEFT; // prefer to orient left
     else
-      game.aldo.state = MS_WALK | MS_MOVE_RIGHT;
+      game.aldo.state = MOVE_RIGHT;
   } else
     game.aldo.pos.down += 2;
 }
 
 void movementLadder() {
-  struct aldo &aldo = game.aldo;
   if (game.input.keyUp) {
     if (isAldoOnLadder()) {
-      aldo.pos.down -= 2;
-      aldo.state = MS_LADDER_UP | MS_LADDER_ACTION;
+      APPLY_UP();
       return;
     }
   } else if (game.input.keyDown) {
     if (isAldoOnLadder()) {
-      aldo.pos.down += 2;
-      aldo.state = MS_LADDER_DOWN | MS_LADDER_ACTION;
+      APPLY_DOWN();
       return;
     }
-    aldo.pos.down -= 2;
+    game.aldo.pos.down -= 2;
   }
-  aldo.state = MS_WALK;
+  game.aldo.state = MS_WALK;
 }
 
 bool collisionCheckBarrels() {
@@ -909,7 +925,7 @@ graphic moveAldo() {
     aldoAnim = animJump();
   } else if (aldo.state & MS_FALL) {
     movementInAir();
-    if (game.aldo.jumpTime <= 3)
+    if (game.aldo.airTime <= 3)
       aldoAnim = animJump();
     else
       aldoAnim = animFall();
