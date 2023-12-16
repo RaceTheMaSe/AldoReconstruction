@@ -1180,15 +1180,15 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
   // read num of barrels
   if (argc > 1 && strlen(argv[1]) == 1) {
     char numChar = *argv[1];
-    if (numChar >= '1' && numChar <= '7')       // check range 1-7
-      game.numOfActiveBarrels = numChar & 0x0F; // minimum 4 barrels in aldo2
+    if (numChar >= '1' && numChar <= '7') // check range 1-7, default is 8
+      game.numOfActiveBarrels = numChar & 0x0F;
     hasBarrelArg = true;
   }
   if (argc >= 2)
     readAndExtractAldoFiles(argv[hasBarrelArg ? 2 : 1], game.data, renderer);
   else {
     fprintf(stderr, "Failed to read aldo binary");
-    exit(-9);
+    exit(-1);
   }
   if (game.data.version > 1) // aldo2 enforces minimum four barrels
     game.numOfActiveBarrels = std::max(game.numOfActiveBarrels, (uint8_t)4);
@@ -1199,7 +1199,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
   game.aldo.state = MS_WALK;
   // game and render loop
   while (isRunning) {
-    size_t start = SDL_GetTicks();
+    int32_t start = (int32_t)SDL_GetTicks(); // NOTE: overflow after ~24,5 days
     processEvents();
     processInput();
     clearRenderTargets();
@@ -1240,9 +1240,9 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     composeAndRender();
 
     int32_t end = (int32_t)SDL_GetTicks();
-    int32_t frameTime = std::max(int32_t(0), end - (int32_t)start);
+    int32_t frameTime = std::max(0, end - start);
     // debug addition:
-    int32_t sleepTime = std::max(int32_t(0), 1000 * 20 - frameTime);
+    int32_t sleepTime = std::max(0, 1000 * 20 - frameTime);
     if (sleepTime > 0)
 #ifdef DEBUG_SLOWMOTION
       usleep(80000);
