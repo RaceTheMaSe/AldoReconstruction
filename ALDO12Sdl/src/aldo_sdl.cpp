@@ -610,12 +610,12 @@ startFall:
 void movementInAir() {
   game.aldo.airTime++;
   // if collision with ground, stop fall
-  if (checkFeet(-2, 0) || checkFeet(0, 0) || checkFeet(2, 0)) {
+  if (checkFeet(-3, 0) || checkFeet(-1, 0) || checkFeet(1, 0)) {
     game.aldo.airTime = 0;
-    if (game.input.keyRight == false)
-      game.aldo.state = MOVE_LEFT; // prefer to orient left
-    else
+    if (game.input.keyRight)
       game.aldo.state = MOVE_RIGHT;
+    else // prefer to orient left
+      game.aldo.state = MOVE_LEFT;
   } else
     game.aldo.pos.down += 2;
 }
@@ -626,12 +626,12 @@ void movementLadder() {
       APPLY_UP();
       return;
     }
+    game.aldo.pos.down -= 2;
   } else if (game.input.keyDown) {
     if (isAldoOnLadder()) {
       APPLY_DOWN();
       return;
     }
-    game.aldo.pos.down -= 2;
   }
   game.aldo.state = MS_WALK;
 }
@@ -945,7 +945,7 @@ graphic moveAldo() {
       aldoAnim = animJump();
     else
       aldoAnim = animFall();
-  } else if (aldo.state & MS_LADDER_UP) {
+  } else if (aldo.state & MS_LADDER_ACTION) {
     movementLadder();
     aldoAnim = animLadder();
   }
