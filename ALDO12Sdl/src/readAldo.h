@@ -7,17 +7,11 @@
 struct position {
   position() {}
   position(uint16_t r, uint16_t d) : right(r), down(d) {}
-  position operator+(position &&rhs) const {
-    position p(right,down);
+  position operator+(const position &rhs) const {
+    position p(right, down);
     p.right += rhs.right;
     p.down += rhs.down;
     return p;
-  }
-  position operator+(position &rhs) {
-    position p;
-    right += rhs.right;
-    down += rhs.down;
-    return *this;
   }
   int16_t right = 0;
   int16_t down = 0;
@@ -171,14 +165,14 @@ struct moveState {
 
 enum moveStateMask : uint8_t {
   MS_NONE = 0x0,
-  MS_ORIENTATION_LEFT = 0x1,
+  MS_MOVE_LEFT = 0x1,
   MS_LADDER_UP = 0x2,
-  MS_IDLE_SIDEWAYS = 0x4,
+  MS_WALK = 0x4,
   MS_JUMP = 0x8,
   MS_LADDER_ACTION = 0x10,
   MS_FALL = 0x20,
   MS_LADDER_DOWN = 0x40,
-  MS_ORIENTATION_RIGHT = 0x80
+  MS_MOVE_RIGHT = 0x80
 };
 
 struct color {
