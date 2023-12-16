@@ -68,29 +68,31 @@ const uint8_t staticOrLadder = 0x3;
 #define MOVE_UP MS_LADDER_ACTION | MS_LADDER_UP
 #define MOVE_SIDEWAYS (MS_MOVE_RIGHT | MS_MOVE_LEFT)
 
-#define APPLY_DOWN()                                                           \
-  game.aldo.state = MOVE_DOWN;                                                 \
-  game.aldo.pos.down += 2
-
 #define APPLY_UP()                                                             \
   game.aldo.state = MOVE_UP;                                                   \
   game.aldo.pos.down -= 2
 
-#define APPLY_RIGHT()                                                          \
-  game.aldo.pos.right += 2;                                                    \
-  game.aldo.state = MOVE_RIGHT
+#define APPLY_DOWN()                                                           \
+  game.aldo.state = MOVE_DOWN;                                                 \
+  game.aldo.pos.down += 2
 
 #define APPLY_LEFT()                                                           \
-  game.aldo.pos.right -= 2;                                                    \
-  game.aldo.state = MOVE_LEFT
+  game.aldo.state = MOVE_LEFT;                                                 \
+  game.aldo.pos.right -= 2
 
-#define APPLY_JUMP_RIGHT()                                                     \
-  game.aldo.state = JUMP_RIGHT;                                                \
+#define APPLY_RIGHT()                                                          \
+  game.aldo.state = MOVE_RIGHT;                                                \
   game.aldo.pos.right += 2
 
 #define APPLY_JUMP_LEFT()                                                      \
   game.aldo.state = JUMP_LEFT;                                                 \
   game.aldo.pos.right -= 2
+
+#define APPLY_JUMP_RIGHT()                                                     \
+  game.aldo.state = JUMP_RIGHT;                                                \
+  game.aldo.pos.right += 2
+
+#define STOP_JUMP() game.aldo.jumpTime = 0x1F - game.aldo.jumpTime
 
 bool odd(int v) { return v & 0x1; }
 SDL_Rect pRect = {};
@@ -413,7 +415,7 @@ bool isOnLadder(position &pos) {
 }
 
 bool isAldoOnLadder() {
-  position bottomCenterAldo = game.aldo.pos + position(16, 30);
+  position bottomCenterAldo = game.aldo.pos + game.aldo.bottomCenter;
   return isOnLadder(bottomCenterAldo);
 }
 
@@ -484,21 +486,32 @@ void animUpdateLeftRight() {
   SDL_SetRenderTarget(renderer, currRt);
 }
 
+bool isVanishingWalkable(int right, int down) {
+  return (readPixel(position(right, down)) & staticOrLadder) == staticOrLadder;
+}
+bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
+
+bool checkFeet(const position &offset) {
+  return isWalkable(game.aldo.pos + game.aldo.bottomCenter + offset);
+}
+
+bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
+
+bool checkAldoRelativePosStatic(int right, int down) {
+  return readPixel(game.aldo.pos + position(right, down)) == staticGeo;
+}
+
+bool checkAldoRelativePosStaticAndLadder(int right, int down) {
+  return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
+}
+
 void movementSolidGround() {
   struct aldo &aldo = game.aldo;
   if (game.input.keySpace == false) {
-    uint8_t rp = readPixel(aldo.pos + position(aldo.bottomCenter.right - 1,
-                                               aldo.bottomCenter.down)) &
-                 staticOrLadder;
-    if (rp == staticOrLadder) // has magenta vanishing line underneath
+    bool rp = isVanishingWalkable(-1, 0);
+    if (rp)
       animUpdateLeftRight();
-    else if (rp == 0 &&
-             (readPixel(aldo.pos + position(aldo.bottomCenter.right - 3,
-                                            aldo.bottomCenter.down)) &
-              staticOrLadder) == 0 &&
-             (readPixel(aldo.pos + position(aldo.bottomCenter.right + 1,
-                                            aldo.bottomCenter.down)) &
-              staticOrLadder) == 0) {
+    else if (!rp && !isVanishingWalkable(-3, 0) && !isVanishingWalkable(1, 0)) {
       aldo.state = MS_FALL;
       return;
     }
@@ -550,9 +563,8 @@ void movementJump() {
         // if hit ceiling, apply jump but start fall part in next loop
         int16_t currHeight = -verticalChange;
         do {
-          if (readPixel(game.aldo.pos + position(15, 1 + currHeight)) ==
-              staticGeo) {
-            game.aldo.jumpTime = 0x1F - game.aldo.jumpTime;
+          if (checkAldoRelativePosStatic(15, 1 + currHeight)) {
+            STOP_JUMP();
             break; // apply jump
           }
           currHeight--;
@@ -563,10 +575,8 @@ void movementJump() {
       else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
         int16_t currHeight = verticalChange;
         do {
-          if (readPixel(game.aldo.pos + position(15, 30 + currHeight)) &
-              staticOrLadder) {
+          if (checkAldoRelativePosStaticAndLadder(15, 30 + currHeight))
             goto startFall;
-          }
           currHeight--;
         } while (currHeight);
       }
@@ -578,14 +588,6 @@ startFall:
   game.aldo.state ^= MS_JUMP; // FIXME: is XOR or better mask out MS_JUMP?
   game.aldo.state |= MS_FALL;
 }
-
-bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
-
-bool checkFeet(const position &offset) {
-  return isWalkable(game.aldo.pos + game.aldo.bottomCenter + offset);
-}
-
-bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
 
 void movementInAir() {
   game.aldo.airTime++;
