@@ -44,7 +44,9 @@ SDL_Texture *surfaceTex = nullptr; // level graphics, gems
 SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
 SDL_Texture *lineLayTex = nullptr; // vanishing lines
+#if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
+#endif
 SDL_Rect windowRect;
 TTF_Font *font = nullptr;
 bool isRunning = true;
@@ -924,7 +926,6 @@ graphic moveAldo() {
   debugDraw(aldo.pos + position(25, -ALDO_TORSO_HEIGHT));
   debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
   debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
-  // debugStore();
 
   // if (aldo.state &
   //     (MS_MOVE_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
@@ -1072,8 +1073,10 @@ int initSDL() {
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   lineLayTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
-  debugTex = SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_STREAMING, width_,
-                               height_);
+#if defined(DEBUG_DRAW)
+  debugTex =
+      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
+#endif
   SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
@@ -1111,6 +1114,9 @@ void sdlShutdown() {
   SDL_DestroyTexture(laddersTex);
   SDL_DestroyTexture(dynamicTex);
   SDL_DestroyTexture(lineLayTex);
+#if defined(DEBUG_DRAW)
+  SDL_DestroyTexture(debugTex);
+#endif
   SDL_DestroyWindow(window);
   SDL_DestroyRenderer(renderer);
   IMG_Quit();
@@ -1128,6 +1134,10 @@ void clearRenderTargets() {
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, surfaceTex);
   SDL_RenderClear(renderer);
+#if defined(DEBUG_DRAW)
+  SDL_SetRenderTarget(renderer, debugTex);
+  SDL_RenderClear(renderer);
+#endif
 }
 
 void composeAndRender() {
@@ -1135,6 +1145,9 @@ void composeAndRender() {
   SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
+#if defined(DEBUG_DRAW)
+  SDL_RenderCopy(renderer, debugTex, nullptr, &windowRect);
+#endif
   SDL_RenderPresent(renderer);
 }
 
