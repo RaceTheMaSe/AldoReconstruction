@@ -2,27 +2,22 @@ cmake_minimum_required(VERSION 3.16)
 include(ExternalProject)
 
 project(AldoSDL LANGUAGES C CXX)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 11)
 set(BUILD_SHARED_LIBS ON)
 set(CMAKE_SKIP_RPATH OFF)
-
-cmake_policy(PUSH)
-cmake_policy(SET CMP0077 NEW)
-
-set(CMAKE_DEBUG_POSTFIX "d")
-set(CMAKE_RELWITHDEBINFO_POSTFIX "")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS "ON")
 
 set(CONFIGURE_PREFIX "--prefix=${CMAKE_CURRENT_BINARY_DIR}/lib-install")
 set(THIRDPARTY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty")
-set(IS_SELF_CONTAINED (NOT EXISTS TOOLCHAIN_PREFIX OR TOOLCHAIN_PREFIX STREQUAL ""))
-if(IS_SELF_CONTAINED)
+set(HAS_SYSTEM_LIBS (NOT EXISTS TOOLCHAIN_PREFIX OR TOOLCHAIN_PREFIX STREQUAL ""))
+if(HAS_SYSTEM_LIBS)
   find_package(ZLIB REQUIRED)
   find_package(PNG REQUIRED)
   find_package(SDL2 REQUIRED)
   find_package(SDL_image REQUIRED)
   find_package(OpenGL REQUIRED)
+
   set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
   find_package(SDL2TTF REQUIRED) # SDL_ttf finds SDL1.x only at the time of writing
 else() # self-contained build
@@ -55,12 +50,11 @@ else() # self-contained build
       "${THIRDPARTY_DIR}/SDL2-2.0.20/configure"
       ${CONFIGURE_PREFIX}
   )
-  
   ExternalProject_Add(sdl2-image
-  PREFIX "${CMAKE_CURRENT_BINARY_DIR}/sdl2-image"
-  DEPENDS sdl2
-  SOURCE_DIR "${THIRDPARTY_DIR}/SDL2_image-2.0.5"
-  CONFIGURE_COMMAND 
+    PREFIX "${CMAKE_CURRENT_BINARY_DIR}/sdl2-image"
+    DEPENDS sdl2
+    SOURCE_DIR "${THIRDPARTY_DIR}/SDL2_image-2.0.5"
+    CONFIGURE_COMMAND 
     "${THIRDPARTY_DIR}/SDL2_image-2.0.5/configure"
     ${CONFIGURE_PREFIX}
   )
@@ -78,7 +72,7 @@ file(GLOB ALDO_SDL_SOURCES
 
 # binary
 add_executable(${PROJECT_NAME})
-if(NOT IS_SELF_CONTAINED)
+if(NOT HAS_SYSTEM_LIBS)
   add_dependencies(${PROJECT_NAME} lib-png-build zlib sdl2 sdl2-ttf sdl2-image)
 endif()
 
@@ -107,11 +101,7 @@ if(WIN32)
   endif()
 endif()
 
-target_link_libraries(${PROJECT_NAME} png z ${SDL2_LIBRARIES} SDL2_image SDL2_ttf) #GL GLU
- # debug compile option
+target_link_libraries(${PROJECT_NAME} png z ${SDL2_LIBRARIES} SDL2_image SDL2_ttf)
 target_compile_options(${PROJECT_NAME} PRIVATE -g)
 
-# installation
 install(TARGETS ${PROJECT_NAME} DESTINATION bin)
-
-cmake_policy(POP)

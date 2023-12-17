@@ -19,7 +19,7 @@
 #include <string>
 
 #ifdef _WIN32
-#include "compat_stuff.h"
+#include "compat.h"
 #include <windows.h>
 #else
 #include <SDL2/SDL_syswm.h>

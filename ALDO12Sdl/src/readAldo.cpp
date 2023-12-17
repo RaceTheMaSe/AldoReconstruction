@@ -47,6 +47,7 @@ const std::vector<std::string> levelNamesAldo3 = {
     {"ThePits"},      {"Shadowlands"}};
 
 struct fileInfo {
+  fileInfo(size_t off, std::string file) : offset(off), filename(file) {}
   size_t offset;
   std::string filename;
   SDL_Texture *texture = nullptr;
