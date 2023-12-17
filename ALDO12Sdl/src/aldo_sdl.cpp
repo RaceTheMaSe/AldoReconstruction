@@ -96,6 +96,10 @@ const uint8_t staticOrLadder = 0x3;
   game.aldo.state = JUMP_RIGHT;                                                \
   game.aldo.pos.right += 2
 
+#define SLIDE_LEFT() game.aldo.pos.right -= 2
+
+#define SLIDE_RIGHT() game.aldo.pos.right += 2
+
 #define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
 uint8_t readPixel(position pos);
@@ -118,6 +122,14 @@ bool checkAldoRelativePosStatic(int right, int down) {
 
 bool checkAldoRelativePosStaticAndLadder(int right, int down) {
   return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
+}
+
+uint8_t getRelative(int right, int down) {
+  position p = game.aldo.pos + position(right, down);
+  debugDraw(p);
+  return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
+                    position(right, down)) &
+          staticOrLadder);
 }
 
 uint8_t getFeet(int right, int down) {
@@ -634,12 +646,12 @@ void movementLadder() {
   game.aldo.state = MS_WALK;
 }
 
-bool collisionCheckBarrels() {
+bool collisionWithBarrels() {
   const position &apos = game.aldo.pos;
   for (const auto &b : game.barrels) {
-    if ((apos.down + 4 <= b.pos.down + b.dim.width + b.off.y &&
+    if ((apos.down + 4 <= b.pos.down + (b.dim.height - b.off.y) &&
          apos.down + 27 >= b.pos.down + b.off.y) &&
-        (apos.right + 14 <= b.pos.right + b.dim.height + b.off.x &&
+        (apos.right + 14 <= b.pos.right + (b.dim.width + b.off.x) &&
          apos.right + 24 >= b.pos.right + b.off.x))
       return true;
   }
@@ -677,8 +689,7 @@ bool collisionCheckGems() {
   return false;
 }
 
-bool collisionCheckFire() {
-  // game.bHasFireCollision = false;
+bool collisionWithFire() {
   const position &apos = game.aldo.pos;
   for (const auto &f :
        game.data.levels[game.currentLevel % game.data.levels.size()].fires) {
@@ -686,10 +697,8 @@ bool collisionCheckFire() {
          apos.right + 26 >= f.pos.right + f.off.right) &&
         (apos.right + 16 <= f.pos.right + f.dim.height &&
          apos.right + 16 >= f.pos.right + f.off.right)) {
-      // game.bHasFireCollision = true;
       return true;
     }
-    // ++i;
   }
   return false;
 }
@@ -941,35 +950,20 @@ graphic moveAldo() {
     aldoAnim = animLadder();
   }
 
-  // debugDraw(aldo.pos); // top left
-  // debugDraw(
-  //     aldo.pos +
-  //     aldo.bottomCenter); // aldo feet center for movement and collision
-  //     checks
-  // debugDraw(aldo.pos + position(24, -ALDO_TORSO_HEIGHT));
-  // debugDraw(aldo.pos + position(25, -ALDO_TORSO_HEIGHT));
-  // debugDraw(aldo.pos + position(4, -ALDO_TORSO_HEIGHT));
-  // debugDraw(aldo.pos + position(3, -ALDO_TORSO_HEIGHT));
-
-  // if (aldo.state &
-  //     (MS_MOVE_RIGHT | MS_LADDER_DOWN)) // sliding of a ledge
+  // FIXME: this slide triggers on normal walk and jump movement
+  // if (aldo.state & (MS_WALK | MS_JUMP)) // sliding of a ledge
   // {
-  //   // test if there is a collision at head height - although this checks are
-  //   // 7/8 pixels offset to the left - somethings not correct yet
-  //   if ((readPixel(aldo.pos + position(24, ALDO_TORSO_HEIGHT)) &
-  //        staticOrLadder) != staticGeo &&
-  //       (readPixel(aldo.pos + position(25, ALDO_TORSO_HEIGHT)) &
-  //        staticOrLadder) != staticGeo) {
-  //     if ((readPixel(aldo.pos + position(4, ALDO_TORSO_HEIGHT)) &
-  //          staticOrLadder) != staticGeo) {
-  //       if ((readPixel(aldo.pos + position(3, ALDO_TORSO_HEIGHT)) &
-  //            staticOrLadder) != staticGeo)
-  //         aldo.pos.right -= 2;
-  //       else
-  //         aldo.pos.right += 2;
-  //     }
-  //   } else
-  //     aldo.pos.right -= 2;
+  //   // has right edge?
+  //   if (getRelative(24, 25) == staticGeo || getRelative(25, 25) == staticGeo)
+  //     SLIDE_LEFT();
+  //   else {
+  //     // has left edge ?
+  //     if (getRelative(4, 25) == staticGeo)
+  //       SLIDE_RIGHT();
+  //     else if (getRelative(3, 25) == staticGeo)
+  //       SLIDE_LEFT();
+  //     // else don't slide
+  //   }
   // }
   // moved bound check to always be run, as there can be situations, like in
   // aldo3 when spawned at the border, you can walk off the platform and break
@@ -1001,19 +995,10 @@ void collisionChecks() {
     game.bRoundEnd = true;
     game.bGameOver = true;
   }
-  // if(!collisionCheckBarrels())
-  // {
-  // 	game.bRoundEnd=true;
-  // 	game.currentLevel--;
-  // 	game.lifesLeft--;
-  // }
-  // if(!collisionCheckFire())
-  // {
-  // 	game.bRoundEnd=true;
-  // 	game.currentLevel--;
-  // 	game.lifesLeft--;
-  // 	game.gameTime = 0;
-  // }
+  if (collisionWithBarrels() || collisionWithFire()) {
+    game.bRoundEnd = true;
+    game.lifesLeft--;
+  }
 }
 
 void gameLoop() {
