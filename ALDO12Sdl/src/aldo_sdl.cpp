@@ -106,6 +106,9 @@ const uint8_t staticOrLadder = 0x3;
 
 #define BARREL_FALL() b.pos.down += 2
 
+#define BARREL_FALL_REVERT() b.pos.down -= 2
+
+// rand() - original does a dos system time api call
 #define BARREL_ROLL_DIR()                                                      \
   if (odd(rand()))                                                             \
     b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID);                        \
@@ -702,12 +705,13 @@ bool collisionWithFire() {
 }
 
 void spawnBarrel() {
-  if (game.barrels.size() != MAX_NUMBER_OF_BARRELS) {
+  if (game.barrels.size() < MAX_NUMBER_OF_BARRELS) {
     time_t currTime = time(nullptr);
     if (currTime == game.gameTime)
       return;
     if (odd(game.cycleCounter))
       return;
+    game.numOfActiveBarrels++;
     std::vector<barrelSource> &sources =
         game.data.levels[game.currentLevel % game.data.levels.size()]
             .barrelSources;
@@ -755,7 +759,7 @@ graphic animBarrelAtlas(const barrel &b) {
     return anims.clear;
   if (b.state & (BMS_FALLING | BMS_UNKNOWN4))
     return anims.fall;
-  if (b.state & BMS_UNKNOWN)
+  if (b.state & BMS_LADDER_WIGGLE)
     return anims.fall;
   uint16_t y = b.pos.down & 0x0F;
   return anims.rotate[y % anims.rotate.size()];
@@ -832,24 +836,19 @@ void updateBarrels() {
     game.spawnDelay--;
     if (game.spawnDelay == 0)
       game.spawnMode = SM_ACTIVE;
-    goto barrelSpawnHandled;
   } else if (game.spawnMode == SM_ACTIVE) {
     spawnBarrel();
-    if (game.numOfActiveBarrels == 0)
-      goto barrelSpawnHandled;
   }
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
     if (b.state & BMS_SOLID) {
       if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
-        b.state = BMS_UNKNOWN;
+        b.state = BMS_LADDER_WIGGLE;
       else {
         if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
             !isWalkable(position(13, 13))) {
           b.state = BMS_FALLING;
-          // goto bla; // FIXME: this functions flow is messed up
         } else {
-        moveOn:
           if ((b.state & BMS_DIR_RIGHT) == 0) {
             if (readPixel(b.pos + position(0, 8)) == staticGeo ||
                 readPixel(b.pos + position(-1, 8)) == staticGeo ||
@@ -866,8 +865,7 @@ void updateBarrels() {
           }
         }
       }
-    } else if (b.state & BMS_FALLING) // BS_GROUND_LEFT
-    {
+    } else if (b.state & BMS_FALLING) {
       if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
           !isWalkable(position(13, 13))) {
         BARREL_FALL();
@@ -877,9 +875,9 @@ void updateBarrels() {
     } else {
       BARREL_FALL();
       if (!isOnLadder(b.pos)) {
-        BARREL_FALL();
+        BARREL_FALL_REVERT();
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
-          b.state = (BMS_UNKNOWN4 | BMS_FALLING); // BS_WHATEVER;
+          b.state = (BMS_UNKNOWN4 | BMS_FALLING);
         else {
           BARREL_ROLL_DIR();
         }
@@ -888,10 +886,6 @@ void updateBarrels() {
 
     removeIfFinished(b, i);
   }
-
-barrelSpawnHandled: // in this implementation no sync wait is done as logic and
-  // rendering is split and done after each other
-  return;
 }
 
 void countDown() {
@@ -989,7 +983,7 @@ void collisionChecks() {
 void gameLoop() {
   game.tickTock = true; //! game.tickTock; // original does this to load balance
   // if (game.tickTock)    // barrel movement in half the loops
-  //   updateBarrels();
+  updateBarrels();
   countDown();
   graphic aldoAnim = moveAldo();
   drawAnims(aldoAnim);
@@ -1186,7 +1180,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
   if (argc > 1 && strlen(argv[1]) == 1) {
     char numChar = *argv[1];
     if (numChar >= '1' && numChar <= '7') // check range 1-7, default is 8
-      game.numOfActiveBarrels = numChar & 0x0F;
+      MAX_NUMBER_OF_BARRELS = numChar & 0x0F;
     hasBarrelArg = true;
   }
   if (argc >= 2)
@@ -1196,7 +1190,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     exit(-1);
   }
   if (game.data.version > 1) // aldo2 enforces minimum four barrels
-    game.numOfActiveBarrels = std::max(game.numOfActiveBarrels, (uint8_t)4);
+    MAX_NUMBER_OF_BARRELS = std::max(MAX_NUMBER_OF_BARRELS, (uint8_t)4);
   game.state = GS_INTRO;
   struct levelData &lvl =
       game.data.levels[game.currentLevel % game.data.levels.size()];

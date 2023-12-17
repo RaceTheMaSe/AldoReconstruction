@@ -428,7 +428,7 @@ static uint8_t aldoLifesLeftStart = 4;
 
 struct game {
   inputState input;
-  uint8_t numOfActiveBarrels = 8;
+  uint8_t numOfActiveBarrels = MAX_NUMBER_OF_BARRELS;
   uint8_t gameTime =
       gameTimeStart; // original does it like 0x96  - really 96 seconds, so
                      // every nibble represents one digit of the time
