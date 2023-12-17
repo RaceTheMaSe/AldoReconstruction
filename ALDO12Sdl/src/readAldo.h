@@ -111,7 +111,7 @@ enum barrelMoveStateMask : uint8_t {
   BMS_UNKNOWN3 = 0x10,
   BMS_UNKNOWN4 = 0x20, // true == falling but not on ladder
   BMS_DIR_TWO = 0x40,
-  BMS_DIR_MASK = 0x80
+  BMS_DIR_RIGHT = 0x80
 };
 
 struct barrelMoveState {

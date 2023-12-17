@@ -62,8 +62,6 @@ const char *font_path =
                                                        // specific location
 const uint8_t staticGeo = 0x1;
 const uint8_t staticOrLadder = 0x3;
-#define ALDO_TORSO_HEIGHT 19
-#define BARREL_HEIGHT 13
 #define JUMP_RIGHT MS_JUMP | MS_MOVE_RIGHT
 #define JUMP_LEFT MS_JUMP | MS_MOVE_LEFT
 #define MOVE_LEFT MS_MOVE_LEFT | MS_WALK
@@ -101,6 +99,20 @@ const uint8_t staticOrLadder = 0x3;
 #define SLIDE_RIGHT() game.aldo.pos.right += 2
 
 #define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
+
+#define BARREL_LEFT() b.pos.right -= 2
+
+#define BARREL_RIGHT() b.pos.right += 2
+
+#define BARREL_FALL() b.pos.down += 2
+
+#define BARREL_ROLL_DIR()                                                      \
+  if (odd(rand()))                                                             \
+    b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID);                        \
+  else                                                                         \
+    b.state = (BMS_DIR_RIGHT | BMS_UNKNOWN3 | BMS_SOLID)
+
+#define BARREL_CHANGE_DIR() b.state ^= (BMS_DIR_RIGHT | BMS_DIR_TWO)
 
 uint8_t readPixel(position pos);
 
@@ -170,9 +182,9 @@ void renderText(SDL_Renderer *renderer, int x, int y, const char *text,
   tempRect.y = y;
   tempRect.w = surface->w;
   tempRect.h = surface->h;
-  SDL_FreeSurface(surface);
   SDL_RenderCopy(renderer, tempTex, NULL, &tempRect);
   SDL_DestroyTexture(tempTex);
+  SDL_FreeSurface(surface);
 }
 
 void processEvents() {
@@ -419,23 +431,9 @@ void staticScene() // redraw every frame
     if (ln.color == 3)
       SDL_SetRenderTarget(renderer, surfaceTex);
   }
-  game.timeString = std::to_string(game.gameTime);
-  game.scoreString = game.timeString + std::string(" ");
-  if (game.score < 10)
-    game.scoreString += std::string("  ");
-  else if (game.score < 100)
-    game.scoreString += std::string(" ");
-  game.scoreString += std::to_string(game.score);
-  renderText(renderer, 1, 1, game.scoreString.c_str(),
-             font); // timeString in original
-                    // renderText(renderer,25,1,game.scoreString.c_str(),font);
-
-  size_t yPos = 100;
-  for (size_t i = 0; i < game.lifesLeft; ++i)
-    drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
 }
 
-bool isOnLadder(position &pos) {
+bool isOnLadder(const position &pos) {
   const auto &ladders =
       game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
   for (const auto &l : ladders) {
@@ -798,6 +796,37 @@ void animAldo(const graphic &anim) {
   SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
 }
 
+bool isAtRightEnd(const barrel &b) {
+  return b.pos.right >= 611; // + b.dim.width >= width_;
+}
+
+bool isAtLeftEnd(const barrel &b) {
+  return b.pos.right < 4; // + b.dim.width < 0;
+}
+
+void removeIfFinished(barrel &b, size_t &i) {
+  bool isFinished = false;
+  for (const auto &s :
+       game.data.levels[game.currentLevel % game.data.levels.size()]
+           .barrelSinks) {
+    if (isOutsideSink(s, b)) {
+      b.pos.right -= 10;
+      b.pos.down -= 12;
+      game.numOfActiveBarrels--;
+      if (game.numOfActiveBarrels == 0) {
+        game.spawnMode = SM_DELAYING;
+        game.spawnDelay = 100;
+        isFinished = true;
+        break;
+      }
+    }
+  }
+  if (!isFinished)
+    ++i;
+  else
+    game.barrels.erase(game.barrels.begin() + i);
+}
+
 void updateBarrels() {
   if (game.spawnMode == SM_DELAYING) {
     game.spawnDelay--;
@@ -812,103 +841,56 @@ void updateBarrels() {
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
     if (b.state & BMS_SOLID) {
-      if (!isOnLadder(b.pos) && game.currentTime & 0xC /* */)
-        b.state = BMS_UNKNOWN; // what about after spawning?
+      if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
+        b.state = BMS_UNKNOWN;
       else {
-        uint8_t rp =
-            readPixel(b.pos + position(9, b.dim.height)) & staticOrLadder;
-        if (rp != staticGeo || rp != staticOrLadder) {
-          uint8_t rp2 =
-              readPixel(b.pos + position(11, b.dim.height)) & staticOrLadder;
-          if (rp2 == staticGeo || rp2 == staticOrLadder)
-            goto moveOn;
-          uint8_t rp3 =
-              readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
-          if (rp3 == staticGeo || rp3 == staticOrLadder)
-            goto moveOn;
-          b.state = BMS_FALLING; // BS_FALLING; // not sure if 0x2 is falling
+        if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
+            !isWalkable(position(13, 13))) {
+          b.state = BMS_FALLING;
+          // goto bla; // FIXME: this functions flow is messed up
         } else {
         moveOn:
-          if (b.state & BMS_DIR_MASK) // right
-          {
+          if ((b.state & BMS_DIR_RIGHT) == 0) {
             if (readPixel(b.pos + position(0, 8)) == staticGeo ||
                 readPixel(b.pos + position(-1, 8)) == staticGeo ||
-                b.state & BMS_DIR_MASK) {
-              b.state ^= (BMS_DIR_MASK | BMS_DIR_TWO);
-              b.pos.right -= 2; // roll left
+                isAtLeftEnd(b)) {
+              BARREL_CHANGE_DIR();
             }
+            BARREL_LEFT();
           } else {
             if (readPixel(b.pos + position(14, 8)) == staticGeo ||
                 readPixel(b.pos + position(15, 8)) == staticGeo ||
-                b.state &
-                    (BMS_DIR_MASK | BMS_DIR_TWO)) // FIXME: probably not right
-            {
-              b.state ^= (BMS_DIR_MASK | BMS_DIR_TWO);
-              b.pos.right += 2; // roll right
-            }
+                isAtRightEnd(b))
+              BARREL_CHANGE_DIR();
+            BARREL_RIGHT();
           }
         }
       }
     } else if (b.state & BMS_FALLING) // BS_GROUND_LEFT
     {
-      uint8_t rp =
-          readPixel(b.pos + position(9, b.dim.height)) & staticOrLadder;
-      if (rp != staticGeo || rp != staticOrLadder) {
-        uint8_t rp2 =
-            readPixel(b.pos + position(11, b.dim.height)) & staticOrLadder;
-        uint8_t rp3 =
-            readPixel(b.pos + position(13, b.dim.height)) & staticOrLadder;
-        if (!(rp2 == staticGeo || rp2 == staticOrLadder) &&
-            !(rp2 == staticGeo || rp2 == staticOrLadder))
-          b.pos.down += 2; // fall down
+      if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
+          !isWalkable(position(13, 13))) {
+        BARREL_FALL();
       } else {
-        if (odd(rand()))
-          b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
-        else
-          b.state = (BMS_DIR_MASK | BMS_UNKNOWN3 |
-                     BMS_SOLID); // BS_DIR_RIGHT or left, not sure yet;
+        BARREL_ROLL_DIR();
       }
     } else {
-      b.pos.right += 2; // right
+      BARREL_FALL();
       if (!isOnLadder(b.pos)) {
-        b.pos.right -= 2; // left
+        BARREL_FALL();
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
           b.state = (BMS_UNKNOWN4 | BMS_FALLING); // BS_WHATEVER;
         else {
-          if (odd(rand()))
-            b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID); // BS_DIR_LEFT;
-          else
-            b.state = (BMS_DIR_MASK | BMS_UNKNOWN3 |
-                       BMS_SOLID); // BS_DIR_RIGHT or left, not sure yet;
+          BARREL_ROLL_DIR();
         }
       }
     }
-    bool isFinished = false;
-    for (const auto &s :
-         game.data.levels[game.currentLevel % game.data.levels.size()]
-             .barrelSinks) {
-      if (isOutsideSink(s, b)) {
-        b.pos.right -= 10;
-        b.pos.down -= 12;
-        // clearBarrel(b.pos); // render a clear image at barrel location -
-        // not needed with the approach to redraw every frame with "modern"
-        // rendering apis
-        game.numOfActiveBarrels--;
-        if (game.numOfActiveBarrels == 0) {
-          game.spawnMode = SM_DELAYING;
-          game.spawnDelay = 100;
-          isFinished = true;
-          break;
-        }
-      }
-    }
-    if (!isFinished)
-      ++i;
-    else
-      game.barrels.erase(game.barrels.begin() + i);
+
+    removeIfFinished(b, i);
   }
+
 barrelSpawnHandled: // in this implementation no sync wait is done as logic and
-                    // rendering is split and done after each other
+  // rendering is split and done after each other
   return;
 }
 
@@ -935,8 +917,11 @@ graphic moveAldo() {
   if (aldo.state & MS_WALK) {
     movementSolidGround();
     aldoAnim = animRun();
-  } else if (aldo.state & MS_JUMP) { // FIXME: falling part of jump not obvious
-                                     // if handled here or as movement in air
+  } else if (aldo.state &
+             MS_JUMP) { // FIXME: falling part of jump not obvious
+                        // if handled here or as movement in air
+                        // difference is falling state instead of jump during
+                        // fall part if no sideways movement
     movementJump();
     aldoAnim = animJump();
   } else if (aldo.state & MS_FALL) {
@@ -977,7 +962,7 @@ graphic moveAldo() {
   return aldoAnim;
 }
 
-void drawAnims(graphic &aldoAnim) {
+void drawAnims(const graphic &aldoAnim) {
   SDL_SetRenderTarget(renderer, dynamicTex);
   animAldo(aldoAnim);
   animBarrels();
@@ -1168,6 +1153,21 @@ void drawBackground(color c) {
   SDL_RenderDrawRect(renderer, &windowRect);
 }
 
+void drawOverlayText() {
+  game.timeString = std::to_string(game.gameTime);
+  game.scoreString = game.timeString + std::string(" ");
+  if (game.score < 10)
+    game.scoreString += std::string("  ");
+  else if (game.score < 100)
+    game.scoreString += std::string(" ");
+  game.scoreString += std::to_string(game.score);
+  renderText(renderer, 1, 1, game.scoreString.c_str(), font);
+
+  size_t yPos = 100;
+  for (size_t i = 0; i < game.lifesLeft; ++i)
+    drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
+}
+
 int main(int argc, char **argv) {
   if (argc < 2) {
     fprintf(stdout, "\
@@ -1225,6 +1225,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
         drawBackground(color(0, 0, 0, 255));
       staticScene();
       gameLoop();
+      drawOverlayText();
       checkGameRulesAndExitOrRestart();
       break;
     case GS_OUTRO:
