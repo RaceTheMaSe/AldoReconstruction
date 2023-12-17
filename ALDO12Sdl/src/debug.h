@@ -33,21 +33,6 @@ void save_texture(const char *file_name, SDL_Renderer *renderer,
 #endif
 }
 
-void debugStore() {
-#if defined(DEBUG_DRAW)
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  save_texture("_statics.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  save_texture("_ladders.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  save_texture("_dynamic.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  save_texture("_vanish_.png", renderer, debugTex);
-  SDL_SetRenderTarget(renderer, target);
-#endif
-}
-
 void debugDraw(const position &pos) {
 #if defined(DEBUG_DRAW)
   uint8_t r, g, b, a;

@@ -5,67 +5,51 @@
 #include <cctype>
 #include <cstring>
 #include <map>
-#include <setjmp.h>
 #include <png.h>
+#include <setjmp.h>
 #include <sys/stat.h>
 
-// there is still something wrong with colors and missing black as its assumed to be drawn on black background, but that info is not in the image data
+// there is still something wrong with colors and missing black as its assumed
+// to be drawn on black background, but that info is not in the image data
 
 // issues found in Aldo games:
-// - Aldo2: Transition from LuckyFeeling to MazeCraze can result in jumps all the time when jump key is hold during level transition. fix would be to reset the key press state after transition
-// - Aldo2: Bad Barrels - when moving right after start, no boundary check is done, so you can fall through and after an overflow land on top again but without option to interact with dynamic objects. fix would be to do boundary check better and / or move aldo start more to the left so the existing check works
-// - Aldo3: Transition from CityOfKong to TreasureTrap - special jump might be used when entering due to key presses not being reset as well
+// - Aldo2: Transition from LuckyFeeling to MazeCraze can result in jumps all
+// the time when jump key is held during level transition. fix would be to reset
+// the key press state after transition
+// - Aldo2: Bad Barrels - when moving right after start, no boundary check is
+// done, so you can fall through and after an overflow land on top again but
+// without option to interact with dynamic objects. fix would be to do boundary
+// check better and / or move aldo start more to the left so the existing check
+// works
+// - Aldo3: Transition from CityOfKong to TreasureTrap - special jump might be
+// used when entering due to key presses not being reset as well
 
-// Notes: Aldo3 binary is encrypted or whatever with a virtual machine, so this is not supported. If someone is interested, please try to find how this works and how the code can be extracted
+// Notes: Aldo3 binary is encrypted or whatever with a virtual machine, so this
+// is not supported. If someone is interested, please try to find how this works
+// and how the code can be extracted - or this a some "loader" / "compressor"?
 
 ///////////////////////////
 // level names
 ///////////////////////////
 const std::vector<std::string> levelNamesAldo1 = {
-  {"EasyStreet"},
-  {"LongIsland"},
-  {"GhostTown"},
-  {"VanishingAlly"},
-  {"PointOfNoReturn"},
-  {"BugCity"},
-  {"GangLand"},
-  {"DragonsCave"},
-  {"DizzyHeights"},
-  {"BlueWharf"}
-};
+    {"EasyStreet"},      {"LongIsland"}, {"GhostTown"}, {"VanishingAlly"},
+    {"PointOfNoReturn"}, {"BugCity"},    {"GangLand"},  {"DragonsCave"},
+    {"DizzyHeights"},    {"BlueWharf"}};
 
 const std::vector<std::string> levelNamesAldo2 = {
-  {"WetWorld"},
-  {"Guess1"},
-  {"LuckyFeeling"},
-  {"MazeCraze1"},
-  {"Guess2"},
-  {"BadBarrels"},
-  {"FireBall"},
-  {"FrigidAir"},
-  {"MtAldo"},
-  {"IcySlide"},
-  {"MazeCraze2"},
-  {"MazeCraze3"}
-};
+    {"WetWorld"}, {"Guess1"},     {"LuckyFeeling"}, {"MazeCraze1"},
+    {"Guess2"},   {"BadBarrels"}, {"FireBall"},     {"FrigidAir"},
+    {"MtAldo"},   {"IcySlide"},   {"MazeCraze2"},   {"MazeCraze3"}};
 
 const std::vector<std::string> levelNamesAldo3 = {
-  {"EasyStreetII"},
-  {"ToThePoint"},
-  {"CityOfKong"},
-  {"TreasureTrap"},
-  {"UpsAndDowns"},
-  {"HayWire"},
-  {"MineShaft"},
-  {"HighRisers"},
-  {"ThePits"},
-  {"Shadowlands"}
-};
+    {"EasyStreetII"}, {"ToThePoint"}, {"CityOfKong"}, {"TreasureTrap"},
+    {"UpsAndDowns"},  {"HayWire"},    {"MineShaft"},  {"HighRisers"},
+    {"ThePits"},      {"Shadowlands"}};
 
 struct fileInfo {
-  size_t      offset;
+  size_t offset;
   std::string filename;
-  SDL_Texture* texture=nullptr;
+  SDL_Texture *texture = nullptr;
 };
 
 ///////////////////////////
@@ -124,101 +108,81 @@ struct fileInfo {
 // 0xd9a0          - code
 // 0xed98          - eof
 
-struct fileInfo fileLevels[] = {
-  {0x3D70,"levels.dat"}
-};
+struct fileInfo fileLevels[] = {{0x3D70, "levels.dat"}};
 
 // graphics containing absolute position in the first two words
 struct fileInfo graphicsWithPos[] = {
-  {0x5496,"allgone.png"},
-  {0x57a0,"aldohead.png"},
-  {0x8da0,"chestintro.png"},
-  {0xc720,"aldosadvanture1.png"},
-  {0xcd1f,"aldosadvanture2.png"},
-  {0xcf2d,"authors.png"}
-};
+    {0x5496, "allgone.png"},         {0x57a0, "aldohead.png"},
+    {0x8da0, "chestintro.png"},      {0xc720, "aldosadvanture1.png"},
+    {0xcd1f, "aldosadvanture2.png"}, {0xcf2d, "authors.png"}};
 
-// graphics that can be positioned 
+// graphics that can be positioned
 struct fileInfo graphics[] = {
-  {0x28B0,"chest.png"},
-  {0x299D,"barrelsource.png"},
-  {0x29D6,"barrelsink.png"},
-  {0x2E19,"barrier.png"},
-  {0x2E40,"fire.png"},
-  {0x2EE1,"gem1.png"},
-  {0x2F1A,"gem2.png"},
-  {0x2F53,"gem4.png"},
-  {0x2FF4,"gem3.png"},
-  {0x3061,"platform.png"},
-  {0x3085,"ladder.png"}
-};
+    {0x28B0, "chest.png"},      {0x299D, "barrelsource.png"},
+    {0x29D6, "barrelsink.png"}, {0x2E19, "barrier.png"},
+    {0x2E40, "fire.png"},       {0x2EE1, "gem1.png"},
+    {0x2F1A, "gem2.png"},       {0x2F53, "gem4.png"},
+    {0x2FF4, "gem3.png"},       {0x3061, "platform.png"},
+    {0x3085, "ladder.png"}};
 
 // partly working - no correct colors
 struct fileInfo aldoAnims[] = {
-  // run right
-  {0x06B0,"ar01.png"},
-  {0x07B0,"ar02.png"},
-  {0x08B0,"ar02.png"},
-  {0x09B0,"ar03.png"},
-  {0x0AB0,"ar05.png"},
-  {0x0BB0,"ar06.png"},
-  {0x0CB0,"ar07.png"},
-  {0x0DB0,"ar08.png"},
-  {0x0EB0,"ar09.png"},
-  {0x0FA8,"ar10.png"},
-  {0x10A8,"ar11.png"},
-  {0x11A8,"ar12.png"},
-  {0x12A8,"ar13.png"},
-  {0x13A8,"ar14.png"},
-  {0x14A8,"ar15.png"},
-  {0x15A8,"ar16.png"},
-  // run left
-  {0x16A8,"al01.png"},
-  {0x17A8,"al02.png"},
-  {0x18A8,"al03.png"},
-  {0x19A8,"al04.png"},
-  {0x1AA8,"al05.png"},
-  {0x1BA8,"al06.png"},
-  {0x1CA8,"al07.png"},
-  {0x1DA8,"al08.png"},
-  {0x1EA8,"al09.png"},
-  {0x1FA8,"al10.png"},
-  {0x20A8,"al11.png"},
-  {0x21A8,"al12.png"},
-  {0x22A8,"al13.png"},
-  {0x23A8,"al14.png"},
-  {0x24A8,"al15.png"},
-  {0x25A8,"al16.png"},
-  // jump right
-  {0x26A8,"ajr.png"},
-  // jump left
-  {0x27A8,"ajl.png"},
-  // aldo fall
-  {0x30C8,"af.png"},
-  // aldo ladder anims
-  {0x31D0,"ac01.png"},
-  {0x32D0,"ac02.png"},
-  {0x33D0,"ac03.png"},
-  {0x34D0,"ac04.png"},
-  {0x35D0,"ac05.png"},
-  {0x36D0,"ac06.png"},
-  {0x37D0,"ac07.png"},
-  {0x38D0,"ac08.png"}
-};
+    // run right
+    {0x06B0, "ar01.png"},
+    {0x07B0, "ar02.png"},
+    {0x08B0, "ar02.png"},
+    {0x09B0, "ar03.png"},
+    {0x0AB0, "ar05.png"},
+    {0x0BB0, "ar06.png"},
+    {0x0CB0, "ar07.png"},
+    {0x0DB0, "ar08.png"},
+    {0x0EB0, "ar09.png"},
+    {0x0FA8, "ar10.png"},
+    {0x10A8, "ar11.png"},
+    {0x11A8, "ar12.png"},
+    {0x12A8, "ar13.png"},
+    {0x13A8, "ar14.png"},
+    {0x14A8, "ar15.png"},
+    {0x15A8, "ar16.png"},
+    // run left
+    {0x16A8, "al01.png"},
+    {0x17A8, "al02.png"},
+    {0x18A8, "al03.png"},
+    {0x19A8, "al04.png"},
+    {0x1AA8, "al05.png"},
+    {0x1BA8, "al06.png"},
+    {0x1CA8, "al07.png"},
+    {0x1DA8, "al08.png"},
+    {0x1EA8, "al09.png"},
+    {0x1FA8, "al10.png"},
+    {0x20A8, "al11.png"},
+    {0x21A8, "al12.png"},
+    {0x22A8, "al13.png"},
+    {0x23A8, "al14.png"},
+    {0x24A8, "al15.png"},
+    {0x25A8, "al16.png"},
+    // jump right
+    {0x26A8, "ajr.png"},
+    // jump left
+    {0x27A8, "ajl.png"},
+    // aldo fall
+    {0x30C8, "af.png"},
+    // aldo ladder anims
+    {0x31D0, "ac01.png"},
+    {0x32D0, "ac02.png"},
+    {0x33D0, "ac03.png"},
+    {0x34D0, "ac04.png"},
+    {0x35D0, "ac05.png"},
+    {0x36D0, "ac06.png"},
+    {0x37D0, "ac07.png"},
+    {0x38D0, "ac08.png"}};
 
 // partly working - no correct colors
-struct fileInfo barrelAnims[] = {
-  {0x2A09,"b01.png"},
-  {0x2A71,"b02.png"},
-  {0x2AD9,"b03.png"},
-  {0x2B41,"b04.png"},
-  {0x2BA9,"b05.png"},
-  {0x2C11,"b06.png"},
-  {0x2C79,"b07.png"},
-  {0x2CE1,"b08.png"},
-  {0x2D49,"bf.png"},
-  {0x2DB1,"bc.png"}
-};
+struct fileInfo barrelAnims[] = {{0x2A09, "b01.png"}, {0x2A71, "b02.png"},
+                                 {0x2AD9, "b03.png"}, {0x2B41, "b04.png"},
+                                 {0x2BA9, "b05.png"}, {0x2C11, "b06.png"},
+                                 {0x2C79, "b07.png"}, {0x2CE1, "b08.png"},
+                                 {0x2D49, "bf.png"},  {0x2DB1, "bc.png"}};
 
 ///////////////////////////
 // aldo2 data locations:
@@ -283,725 +247,720 @@ struct fileInfo barrelAnims[] = {
 // 0x11C94 - 0x12721 - outros
 // 0x14700 - eof
 
-struct fileInfo fileLevels2[] = {
-  {0x3B20,"levels.dat"}
-};
+struct fileInfo fileLevels2[] = {{0x3B20, "levels.dat"}};
 
-struct fileInfo fileLevels2Variants[] = {
-  {0x4340,"MazeCraze1.dat"},
-  {0x4105,"MazeCraze2.dat"},
-  {0x4596,"MazeCraze3.dat"}
-};
+struct fileInfo fileLevels2Variants[] = {{0x4340, "MazeCraze1.dat"},
+                                         {0x4105, "MazeCraze2.dat"},
+                                         {0x4596, "MazeCraze3.dat"}};
 
 // graphics containing absolute position in the first two words
 struct fileInfo graphicsWithPos2[] = {
-  //codesegment starts at 0xA630 offset from given values
-  {0x0BD60,"intro01.png"},
-  {0x0BECF,"intro02.png"},
-  {0x0C0A1,"intro03.png"},
-  {0x0C130,"intro04.png"},
-  {0x0C1C6,"intro05.png"},
-  {0x0C25C,"intro06.png"},
-  {0x0C2C8,"intro07.png"},
-  {0x0C75A,"intro08.png"},
-  {0x0CEB6,"intro09.png"}, 
-  {0x0D526,"intro10.png"},
-  {0x0D9F2,"intro11.png"},
-  {0x0E26E,"intro12.png"},
-  {0x0F1C5,"intro13.png"},
-  {0x10662,"intro14.png"},
-  {0x11317,"intro15.png"},
-  {0x11478,"intro16.png"},
-  {0x115A4,"intro17.png"},
-  {0x115DD,"intro18.png"},
-  {0x11781,"intro19.png"},
-  {0x11AF3,"intro20.png"},
-  
-  {0x11C94,"outro01.png"},
-  {0x11FBE,"outro02.png"},
-  {0x1227D,"outro03.png"},
-  {0x123D7,"outro04.png"},
-  {0x12721,"outro05.png"},
-  
-  {0x9dda,"allgone.png"}
-};
+    // codesegment starts at 0xA630 offset from given values
+    {0x0BD60, "intro01.png"}, {0x0BECF, "intro02.png"},
+    {0x0C0A1, "intro03.png"}, {0x0C130, "intro04.png"},
+    {0x0C1C6, "intro05.png"}, {0x0C25C, "intro06.png"},
+    {0x0C2C8, "intro07.png"}, {0x0C75A, "intro08.png"},
+    {0x0CEB6, "intro09.png"}, {0x0D526, "intro10.png"},
+    {0x0D9F2, "intro11.png"}, {0x0E26E, "intro12.png"},
+    {0x0F1C5, "intro13.png"}, {0x10662, "intro14.png"},
+    {0x11317, "intro15.png"}, {0x11478, "intro16.png"},
+    {0x115A4, "intro17.png"}, {0x115DD, "intro18.png"},
+    {0x11781, "intro19.png"}, {0x11AF3, "intro20.png"},
 
-// graphics that can be positioned 
+    {0x11C94, "outro01.png"}, {0x11FBE, "outro02.png"},
+    {0x1227D, "outro03.png"}, {0x123D7, "outro04.png"},
+    {0x12721, "outro05.png"},
+
+    {0x9dda, "allgone.png"}};
+
+// graphics that can be positioned
 struct fileInfo graphics2[] = {
-  {0x29B0,"chest.png"},
-  {0x2A9D,"barrelsource.png"},
-  {0x2AD6,"barrelsink.png"},
-  {0x2F19,"barrier.png"},
-  {0x2F40,"fire.png"},
-  {0x2FE1,"gem1.png"},
-  {0x301A,"gem2.png"},
-  {0x30F4,"gem4.png"},
-  {0x3053,"gem3.png"},
-  {0x3161,"platform.png"},
-  {0x3185,"ladder.png"},
-  {0x3ad0,"aldoStatic.png"},
+    {0x29B0, "chest.png"},      {0x2A9D, "barrelsource.png"},
+    {0x2AD6, "barrelsink.png"}, {0x2F19, "barrier.png"},
+    {0x2F40, "fire.png"},       {0x2FE1, "gem1.png"},
+    {0x301A, "gem2.png"},       {0x30F4, "gem4.png"},
+    {0x3053, "gem3.png"},       {0x3161, "platform.png"},
+    {0x3185, "ladder.png"},     {0x3ad0, "aldoStatic.png"},
 };
 
 // partly working - no correct colors
 struct fileInfo aldoAnims2[] = {
-  // run right
-  {0x07B0,"ar01.png"},
-  {0x08B0,"ar02.png"},
-  {0x09B0,"ar03.png"},
-  {0x0AB0,"ar04.png"},
-  {0x0BB0,"ar05.png"},
-  {0x0CB0,"ar06.png"},
-  {0x0DB0,"ar07.png"},
-  {0x0EB0,"ar08.png"},
-  {0x0FA8,"ar09.png"},
-  {0x10A8,"ar10.png"},
-  {0x11A8,"ar11.png"},
-  {0x12A8,"ar12.png"},
-  {0x13A8,"ar13.png"},
-  {0x14A8,"ar14.png"},
-  {0x15A8,"ar15.png"},
-  // run left
-  {0x16A8,"al01.png"},
-  {0x17A8,"al02.png"},
-  {0x18A8,"al03.png"},
-  {0x19A8,"al04.png"},
-  {0x1AA8,"al05.png"},
-  {0x1BA8,"al06.png"},
-  {0x1CA8,"al07.png"},
-  {0x1DA8,"al08.png"},
-  {0x1EA8,"al09.png"},
-  {0x1FA8,"al10.png"},
-  {0x20A8,"al11.png"},
-  {0x21A8,"al12.png"},
-  {0x22A8,"al13.png"},
-  {0x23A8,"al14.png"},
-  {0x24A8,"al15.png"},
-  {0x25A8,"al16.png"},
-  // jump right
-  {0x26A8,"ajr.png"},
-  // jump left
-  {0x27A8,"ajl.png"},
-  // aldo fall
-  {0x30C8,"af.png"},
-  // aldo ladder anims
-  {0x31D0,"ac01.png"},
-  {0x32D0,"ac02.png"},
-  {0x33D0,"ac03.png"},
-  {0x34D0,"ac04.png"},
-  {0x35D0,"ac05.png"},
-  {0x36D0,"ac06.png"},
-  {0x37D0,"ac07.png"},
-  {0x38D0,"ac08.png"},
-  // unreferenced ladder idle anim
-  {0x39D0,"acIdle.png"},
+    // run right
+    {0x07B0, "ar01.png"},
+    {0x08B0, "ar02.png"},
+    {0x09B0, "ar03.png"},
+    {0x0AB0, "ar04.png"},
+    {0x0BB0, "ar05.png"},
+    {0x0CB0, "ar06.png"},
+    {0x0DB0, "ar07.png"},
+    {0x0EB0, "ar08.png"},
+    {0x0FA8, "ar09.png"},
+    {0x10A8, "ar10.png"},
+    {0x11A8, "ar11.png"},
+    {0x12A8, "ar12.png"},
+    {0x13A8, "ar13.png"},
+    {0x14A8, "ar14.png"},
+    {0x15A8, "ar15.png"},
+    // run left
+    {0x16A8, "al01.png"},
+    {0x17A8, "al02.png"},
+    {0x18A8, "al03.png"},
+    {0x19A8, "al04.png"},
+    {0x1AA8, "al05.png"},
+    {0x1BA8, "al06.png"},
+    {0x1CA8, "al07.png"},
+    {0x1DA8, "al08.png"},
+    {0x1EA8, "al09.png"},
+    {0x1FA8, "al10.png"},
+    {0x20A8, "al11.png"},
+    {0x21A8, "al12.png"},
+    {0x22A8, "al13.png"},
+    {0x23A8, "al14.png"},
+    {0x24A8, "al15.png"},
+    {0x25A8, "al16.png"},
+    // jump right
+    {0x26A8, "ajr.png"},
+    // jump left
+    {0x27A8, "ajl.png"},
+    // aldo fall
+    {0x30C8, "af.png"},
+    // aldo ladder anims
+    {0x31D0, "ac01.png"},
+    {0x32D0, "ac02.png"},
+    {0x33D0, "ac03.png"},
+    {0x34D0, "ac04.png"},
+    {0x35D0, "ac05.png"},
+    {0x36D0, "ac06.png"},
+    {0x37D0, "ac07.png"},
+    {0x38D0, "ac08.png"},
+    // unreferenced ladder idle anim
+    {0x39D0, "acIdle.png"},
 };
 
 // partly working - no correct colors
-struct fileInfo barrelAnims2[] = {
-  {0x2B09,"b01.png"},
-  {0x2B71,"b02.png"},
-  {0x2BD9,"b03.png"},
-  {0x2C41,"b04.png"},
-  {0x2CA9,"b05.png"},
-  {0x2D11,"b06.png"},
-  {0x2D79,"b07.png"},
-  {0x2DE1,"b08.png"},
-  {0x2E49,"bf.png"},
-  {0x2EB1,"bc.png"}
-};
-
+struct fileInfo barrelAnims2[] = {{0x2B09, "b01.png"}, {0x2B71, "b02.png"},
+                                  {0x2BD9, "b03.png"}, {0x2C41, "b04.png"},
+                                  {0x2CA9, "b05.png"}, {0x2D11, "b06.png"},
+                                  {0x2D79, "b07.png"}, {0x2DE1, "b08.png"},
+                                  {0x2E49, "bf.png"},  {0x2EB1, "bc.png"}};
 
 // notes on aldo3: - assuming a different compiler
 // code starts strange and jumps to a code segment at 0x65b0 (exactly: 0x65b6)
 // function at 0x6625
-// "known" code segment and entry function at 0ee1:0000 ( equals 0x3bd0 in binary)
-// "known" code segment and entry function at 0ee1:008e - initial setup
+// "known" code segment and entry function at 0ee1:0000 ( equals 0x3bd0 in
+// binary) "known" code segment and entry function at 0ee1:008e - initial setup
 // "known" code segment and entry function at 0ee1:012c - static scene render
 // "known" code segment and entry function at 0ee1:0534 - game loop
-// "known" code segment and entry function at 0ee1:1000 - checkGameRulesAndExitOrRestart
+// "known" code segment and entry function at 0ee1:1000 -
+// checkGameRulesAndExitOrRestart
 
-std::map<uint16_t,struct graphicPositioned> knownGraphicsAddrs; // to extract only unique graphic addresses
+std::map<uint16_t, struct graphicPositioned>
+    knownGraphicsAddrs; // to extract only unique graphic addresses
 std::string lastFilename;
-SDL_Texture* lastTex;
+SDL_Texture *lastTex;
 
-int32_t mapPaletteToRgbaColor(uint8_t paletteIdx, bool hasPositionInfo) // wrong and crappy!
+int32_t mapPaletteToRgbaColor(uint8_t paletteIdx,
+                              bool hasPositionInfo) // wrong and crappy!
 {
-		/* src: http://www.techhelpmanual.com/89-video_memory_layouts.html
-		 0H black     8H gray
-		 1H blue      9H bright blue
-		 2H green     aH bright green
-		 3H cyan      bH bright cyan
-		 4H red       cH bright red
-		 5H magenta   dH bright magenta
-		 6H brown     eH yellow
-		 7H white     fH bright white
-		#000000 // black
-		#000080 // blue
-		#008000 // green
-		#008080 // cyan
-		#800000 // red
-		#800080 // magenta
-		#808000 // brown
-		#808080 // light gray / white
-		#c0c0c0 // bright gray
-		#0000ff // bright blue
-		#00ff00 // bright green
-		#00ffff // bright cyan
-		#ff0000 // bright red
-		#ff00ff // bright magenta
-		#ffff00 // bright yellow
-		#ffffff // bright white
-		*/
-  if(hasPositionInfo) // before setVideoPalette
+  /* src: http://www.techhelpmanual.com/89-video_memory_layouts.html
+   0H black     8H gray
+   1H blue      9H bright blue
+   2H green     aH bright green
+   3H cyan      bH bright cyan
+   4H red       cH bright red
+   5H magenta   dH bright magenta
+   6H brown     eH yellow
+   7H white     fH bright white
+  #000000 // black
+  #000080 // blue
+  #008000 // green
+  #008080 // cyan
+  #800000 // red
+  #800080 // magenta
+  #808000 // brown
+  #808080 // light gray / white
+  #c0c0c0 // bright gray
+  #0000ff // bright blue
+  #00ff00 // bright green
+  #00ffff // bright cyan
+  #ff0000 // bright red
+  #ff00ff // bright magenta
+  #ffff00 // bright yellow
+  #ffffff // bright white
+  */
+  if (hasPositionInfo) // before setVideoPalette
   {
-    switch(paletteIdx)
-    {
-      case  0: return 0x00000000; // black
-      case  1: return 0xff800000; // blue
-      case  2: return 0xff008000; // green
-      case  3: return 0xff808000; // cyan
-      case  4: return 0xff0000C0; // red
-      case  5: return 0xff800080; // magenta
-      case  6: return 0xff008080; // brown
-      case  7: return 0xff808080; // light gray / white
-      case  8: return 0xff00ffff; // bright gray - bright yellow for chest ... so probably some "calculation" with colors still wrong
-      case  9: return 0xffff0000; // bright blue
-      case 10: return 0xff00ff00; // bright green
-      case 11: return 0xffffff00; // bright cyan
-      case 12: return 0xff0000ff; // bright red
-      case 13: return 0xffffffff; // bright magenta
-      case 14: return 0xff00ffff; // bright yellow
-      case 15: return 0xffffffff; // bright white
-      default: return 0xffffffff;
+    switch (paletteIdx) {
+    case 0:
+      return 0x00000000; // black
+    case 1:
+      return 0xff800000; // blue
+    case 2:
+      return 0xff008000; // green
+    case 3:
+      return 0xff808000; // cyan
+    case 4:
+      return 0xff0000C0; // red
+    case 5:
+      return 0xff800080; // magenta
+    case 6:
+      return 0xff008080; // brown
+    case 7:
+      return 0xff808080; // light gray / white
+    case 8:
+      return 0xff00ffff; // bright gray - bright yellow for chest ... so
+                         // probably some "calculation" with colors still wrong
+    case 9:
+      return 0xffff0000; // bright blue
+    case 10:
+      return 0xff00ff00; // bright green
+    case 11:
+      return 0xffffff00; // bright cyan
+    case 12:
+      return 0xff0000ff; // bright red
+    case 13:
+      return 0xffffffff; // bright magenta
+    case 14:
+      return 0xff00ffff; // bright yellow
+    case 15:
+      return 0xffffffff; // bright white
+    default:
+      return 0xffffffff;
     }
-  }
-  else // the setVideoPalette() call changes some colors notibly, so try to recreate that
+  } else // the setVideoPalette() call changes some colors notibly, so try to
+         // recreate that
   {
-    switch(paletteIdx)
-    {
-      case  0: return 0x00000000; // black
-      case  1: return 0xff008000; // green
-      case  2: return 0xff800000; // blue
-      case  3: return 0xffff00ff; // magenta
-      case  4: return 0xff000080; // red
-      case  5: return 0xff808000; // cyan
-      case  6: return 0xff008080; // brown
-      case  7: return 0xff808080; // light gray / white
-      case  8: return 0xffa05000; // bright gray
-      case  9: return 0xffff0000; // bright blue
-      case 10: return 0xff00ff00; // bright green
-      case 11: return 0xffa00000; // bright cyan
-      case 12: return 0xff0000ff; // bright red
-      case 13: return 0xffff00ff; // bright magenta
-      case 14: return 0xff00ffff; // bright yellow
-      case 15: return 0xffffffff; // bright white
-      default: return 0x00000000;
+    switch (paletteIdx) {
+    case 0:
+      return 0x00000000; // black
+    case 1:
+      return 0xff008000; // green
+    case 2:
+      return 0xff800000; // blue
+    case 3:
+      return 0xffff00ff; // magenta
+    case 4:
+      return 0xff000080; // red
+    case 5:
+      return 0xff808000; // cyan
+    case 6:
+      return 0xff008080; // brown
+    case 7:
+      return 0xff808080; // light gray / white
+    case 8:
+      return 0xffa05000; // bright gray
+    case 9:
+      return 0xffff0000; // bright blue
+    case 10:
+      return 0xff00ff00; // bright green
+    case 11:
+      return 0xffa00000; // bright cyan
+    case 12:
+      return 0xff0000ff; // bright red
+    case 13:
+      return 0xffff00ff; // bright magenta
+    case 14:
+      return 0xff00ffff; // bright yellow
+    case 15:
+      return 0xffffffff; // bright white
+    default:
+      return 0x00000000;
     }
   }
 }
 
-void loadTexture(struct fileInfo* fi, SDL_Renderer* renderer)
-{
-  SDL_Surface* surface = IMG_Load(fi->filename.c_str());
+void loadTexture(struct fileInfo *fi, SDL_Renderer *renderer) {
+  SDL_Surface *surface = IMG_Load(fi->filename.c_str());
   fi->texture = SDL_CreateTextureFromSurface(renderer, surface);
   if (fi->texture == NULL)
-    fprintf(stderr,"Error creating texture %s: %s",fi->filename.c_str(),IMG_GetError());
+    fprintf(stderr, "Error creating texture %s: %s", fi->filename.c_str(),
+            IMG_GetError());
   SDL_FreeSurface(surface);
 }
 
-SDL_Texture* loadPngTexture(const char* filename, SDL_Renderer* renderer)
-{
-  SDL_Surface* surface = IMG_Load(filename);
-  SDL_Texture* tex = SDL_CreateTextureFromSurface(renderer, surface);
+SDL_Texture *loadPngTexture(const char *filename, SDL_Renderer *renderer) {
+  SDL_Surface *surface = IMG_Load(filename);
+  SDL_Texture *tex = SDL_CreateTextureFromSurface(renderer, surface);
   if (tex == NULL)
-    fprintf(stderr,"Error creating texture %s: %s",filename,IMG_GetError());
+    fprintf(stderr, "Error creating texture %s: %s", filename, IMG_GetError());
   SDL_FreeSurface(surface);
   return tex;
 }
 
-struct graphicPositioned readImage(FILE* image, long fileOffset, const char* filename, bool hasPositionInfo, int sizeX, int sizeY, int numColorsOverride, int aldoVersion, SDL_Renderer* renderer)
-{
+struct graphicPositioned readImage(FILE *image, long fileOffset,
+                                   const char *filename, bool hasPositionInfo,
+                                   int sizeX, int sizeY, int numColorsOverride,
+                                   int aldoVersion, SDL_Renderer *renderer) {
   png_structp png_ptr = NULL;
-	png_infop info_ptr = NULL;
-	struct graphicPositioned graphic;
-  int clrs=0,palette=0;
-  int returnCode=0;
-	if(image)
-	{
-		fseek(image,fileOffset,SEEK_SET);
-		// read and skip position info
-		if(hasPositionInfo)
-		{
-		  fread(&graphic.pos.right,1,2,image);
-		  fread(&graphic.pos.down,1,2,image);
-		}
-		if(sizeX==0 && sizeY==0) // static graphics with dimensions and color channels given
-		{
-		  fread(&graphic.dim.height,1,2,image);
-      if(aldoVersion==2 && graphic.dim.height == 0xFFFF) // multiple graphics referenced
+  png_infop info_ptr = NULL;
+  struct graphicPositioned graphic;
+  int clrs = 0, palette = 0;
+  int returnCode = 0;
+  if (image) {
+    fseek(image, fileOffset, SEEK_SET);
+    // read and skip position info
+    if (hasPositionInfo) {
+      fread(&graphic.pos.right, 1, 2, image);
+      fread(&graphic.pos.down, 1, 2, image);
+    }
+    if (sizeX == 0 &&
+        sizeY == 0) // static graphics with dimensions and color channels given
+    {
+      fread(&graphic.dim.height, 1, 2, image);
+      if (aldoVersion == 2 &&
+          graphic.dim.height == 0xFFFF) // multiple graphics referenced
       {
-        fread(&fileOffset,1,2,image);
-        fileOffset+=0x300;
-        for(const auto& k:knownGraphicsAddrs)
-          if(fileOffset==k.first)
+        fread(&fileOffset, 1, 2, image);
+        fileOffset += 0x300;
+        for (const auto &k : knownGraphicsAddrs)
+          if (fileOffset == k.first)
             return k.second;
-        fseek(image,fileOffset,SEEK_SET);
-        fread(&graphic.dim.height,1,2,image);
+        fseek(image, fileOffset, SEEK_SET);
+        fread(&graphic.dim.height, 1, 2, image);
       }
-		  fread(&graphic.dim.width ,1,2,image); // multiple of 8
-		  fread(&clrs  ,1,1,image);
-		}
-		else
-		{ // aldo and barrel anims
-		  // barrels are black, so 0x00 as palette
-		  graphic.dim.height = sizeX;
-		  graphic.dim.width  = sizeY;
-      clrs=2;
-      numColorsOverride=2;
-		}
-    
-		// generate RGBA pixel format
-    graphic.dim.width*=8; // * 8 for eight pixels per byte and color channel
-		const int rowbytes = graphic.dim.width *4; // * 4 for rgba
-		std::vector<std::vector<uint8_t>> rows(graphic.dim.height);
-		for (int y=0; y<graphic.dim.height; ++y)
-		  rows[y] = std::vector<uint8_t>(rowbytes);
+      fread(&graphic.dim.width, 1, 2, image); // multiple of 8
+      fread(&clrs, 1, 1, image);
+    } else { // aldo and barrel anims
+      // barrels are black, so 0x00 as palette
+      graphic.dim.height = sizeX;
+      graphic.dim.width = sizeY;
+      clrs = 2;
+      numColorsOverride = 2;
+    }
 
-		// convert image data into rgba rows
-		for(int c=0;c<clrs;++c)
-		{
-      if(numColorsOverride==0)
-			  fread(&palette,1,1,image);
-      else
-      {
-        // aldo (skin and red) and barrel colors (black and whatever for barrel collision check) are predetermined
-        if(numColorsOverride>1) // aldo
+    // generate RGBA pixel format
+    graphic.dim.width *= 8; // * 8 for eight pixels per byte and color channel
+    const int rowbytes = graphic.dim.width * 4; // * 4 for rgba
+    std::vector<std::vector<uint8_t>> rows(graphic.dim.height);
+    for (int y = 0; y < graphic.dim.height; ++y)
+      rows[y] = std::vector<uint8_t>(rowbytes);
+
+    // convert image data into rgba rows
+    for (int c = 0; c < clrs; ++c) {
+      if (numColorsOverride == 0)
+        fread(&palette, 1, 1, image);
+      else {
+        // aldo (skin and red) and barrel colors (black and whatever for barrel
+        // collision check) are predetermined
+        if (numColorsOverride > 1) // aldo
         {
-          palette=c==0 ? 0x8 : 0xB;
+          palette = c == 0 ? 0x8 : 0xB;
         }
       }
-			int32_t rgb_color = mapPaletteToRgbaColor(palette,hasPositionInfo);
-			for(int l=0;l<graphic.dim.height;++l)
-			{
-				auto& row = rows[l];
-				for(int p=0;p<graphic.dim.width/8;++p) // width * 8 because implicity its 1 bit per pixel for this color channel
-				{
-					png_byte eightPixels;
-					fread(&eightPixels,1,1,image);
-					for(size_t i=0;i<8;++i)
-					{
-						bool isColored = (eightPixels >> (7-i) & 0x1) != 0;
-						if(isColored)
-						{
-						  int32_t* asRgba = (int32_t*)&row[p*8*4+i*4];
-              if(numColorsOverride>1) // FIXME: this is wrong as it overflows in alpha channel
+      int32_t rgb_color = mapPaletteToRgbaColor(palette, hasPositionInfo);
+      for (int l = 0; l < graphic.dim.height; ++l) {
+        auto &row = rows[l];
+        for (int p = 0; p < graphic.dim.width / 8;
+             ++p) // width * 8 because implicity its 1 bit per pixel for this
+                  // color channel
+        {
+          png_byte eightPixels;
+          fread(&eightPixels, 1, 1, image);
+          for (size_t i = 0; i < 8; ++i) {
+            bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
+            if (isColored) {
+              int32_t *asRgba = (int32_t *)&row[p * 8 * 4 + i * 4];
+              if (numColorsOverride >
+                  1) // FIXME: this is wrong as it overflows in alpha channel
                 *asRgba += rgb_color;
               else
-						    *asRgba |= rgb_color;
-						}
-					}
-				}
-			}
-		}
+                *asRgba |= rgb_color;
+            }
+          }
+        }
+      }
+    }
 
-		// Initialize png structures
-		png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-		if (png_ptr == NULL) {
-			fprintf(stderr, "Could not allocate write struct\n");
-			returnCode = -1;
-			goto finalise;
-		}
-		info_ptr = png_create_info_struct(png_ptr);
-		if (info_ptr == NULL) {
-			fprintf(stderr, "Could not allocate info struct\n");
-			returnCode = -1;
-			goto finalise;
-		}
-		if (setjmp(png_jmpbuf(png_ptr))) {
-			fprintf(stderr, "Error during png creation\n");
-			returnCode = -1;
-			goto finalise;
-		}
+    // Initialize png structures
+    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (png_ptr == NULL) {
+      fprintf(stderr, "Could not allocate write struct\n");
+      returnCode = -1;
+      goto finalise;
+    }
+    info_ptr = png_create_info_struct(png_ptr);
+    if (info_ptr == NULL) {
+      fprintf(stderr, "Could not allocate info struct\n");
+      returnCode = -1;
+      goto finalise;
+    }
+    if (setjmp(png_jmpbuf(png_ptr))) {
+      fprintf(stderr, "Error during png creation\n");
+      returnCode = -1;
+      goto finalise;
+    }
 
     // Open file for writing (binary mode)
-    FILE* fp = fopen(filename, "wb");
+    FILE *fp = fopen(filename, "wb");
     if (fp == NULL) {
-      // Creating directory if it may not exist - thanks geeksforgeeks for code sample
-      
-      if (mkdir(aldoVersion==1 ? "aldo1" : "aldo2"
-      #if !defined(_WIN32)
-      , 0777
-      #endif
-      ) == -1)
-      {
+      // Creating directory if it may not exist - thanks geeksforgeeks for code
+      // sample
+
+      if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
+#if !defined(_WIN32)
+                ,
+                0777
+#endif
+                ) == -1) {
         fprintf(stderr, "Could not open file %s for writing\n", filename);
         returnCode = -1;
         goto finalise;
-      }
-      else
-      {
+      } else {
         fp = fopen(filename, "wb");
       }
-      if(fp==0)
-      {
+      if (fp == 0) {
         fprintf(stderr, "Could not open file %s for writing\n", filename);
         returnCode = -1;
         goto finalise;
       }
     }
-		// Write png
-		png_init_io(png_ptr, fp);
-		png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height,
-				8, PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
-				PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
-		png_write_info(png_ptr, info_ptr);
-    for(const auto& r:rows)
-		  png_write_row(png_ptr,(png_bytep)r.data());
+    // Write png
+    png_init_io(png_ptr, fp);
+    png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
+                 PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
+                 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
+    png_write_info(png_ptr, info_ptr);
+    for (const auto &r : rows)
+      png_write_row(png_ptr, (png_bytep)r.data());
     png_write_end(png_ptr, NULL);
-    if(fp)
+    if (fp)
       fclose(fp);
-	}
-  finalise:
+  }
+finalise:
   if (info_ptr != NULL)
     png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
   if (png_ptr != NULL)
     png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-  fprintf(stderr,"%s - %ix%i (%i %s) - (%lx - %lx)\n",filename,graphic.dim.width,graphic.dim.height,clrs,clrs>1?"colors":"color", fileOffset, ftell(image));
-  graphic.tex = loadPngTexture(filename,renderer);
-  knownGraphicsAddrs.emplace(fileOffset,graphic);
+  fprintf(stderr, "%s - %ix%i (%i %s) - (%lx - %lx)\n", filename,
+          graphic.dim.width, graphic.dim.height, clrs,
+          clrs > 1 ? "colors" : "color", fileOffset, ftell(image));
+  graphic.tex = loadPngTexture(filename, renderer);
+  knownGraphicsAddrs.emplace(fileOffset, graphic);
   return graphic;
 }
 
-void readLevel(FILE* binary, struct levelData& lvl, int aldoVersion, size_t levelNumber, SDL_Renderer* renderer)
-{
-  uint8_t numOfElements;
+void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
+               size_t levelNumber, SDL_Renderer *renderer) {
+  uint8_t nElements;
   long startAdr = ftell(binary);
-  if(aldoVersion==2)
-    fread(&lvl.colors,1,sizeof(struct palette),binary);
-  std::string aldoFolder = aldoVersion==1 ? "aldo1/" : "aldo2/";
+  if (aldoVersion == 2)
+    fread(&lvl.colors, 1, sizeof(struct palette), binary);
+  std::string aldoFolder = aldoVersion == 1 ? "aldo1/" : "aldo2/";
 
   // platforms
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     platform p;
-    fread(&p.numOfSegments,1,1,binary);
-    fread(&p.pos.down,1,2,binary);
-    fread(&p.pos.right,1,2,binary);
+    fread(&p.numOfSegments, 1, 1, binary);
+    fread(&p.pos.down, 1, 2, binary);
+    fread(&p.pos.right, 1, 2, binary);
     lvl.platforms.emplace_back(p);
   }
   // ladders
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     ladder ld;
-    fread(&ld.numOfStruts,1,1,binary);
-    fread(&ld.pos.down,1,2,binary);
-    fread(&ld.pos.right,1,2,binary);
+    fread(&ld.numOfStruts, 1, 1, binary);
+    fread(&ld.pos.down, 1, 2, binary);
+    fread(&ld.pos.right, 1, 2, binary);
     ld.dim.height = ld.dim.height * ld.numOfStruts;
     ld.dim.width += 8;
     lvl.ladders.emplace_back(ld);
   }
   // chests
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     chest c;
-    fread(&c.pos.down,1,2,binary);
-    fread(&c.pos.right,1,2,binary);
+    fread(&c.pos.down, 1, 2, binary);
+    fread(&c.pos.right, 1, 2, binary);
     lvl.chests.emplace_back(c);
   }
   // barrel sources
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     barrelSource bsrc;
-    fread(&bsrc.pos.down,1,2,binary);
-    fread(&bsrc.pos.right,1,2,binary);
+    fread(&bsrc.pos.down, 1, 2, binary);
+    fread(&bsrc.pos.right, 1, 2, binary);
     lvl.barrelSources.emplace_back(bsrc);
   }
   // barrel sinks
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     barrelSink bsnk;
-    fread(&bsnk.pos.down,1,2,binary);
-    fread(&bsnk.pos.right,1,2,binary);
+    fread(&bsnk.pos.down, 1, 2, binary);
+    fread(&bsnk.pos.right, 1, 2, binary);
     lvl.barrelSinks.emplace_back(bsnk);
   }
   // gems
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     gem g;
-    fread(&g.pos.down,1,2,binary);
-    fread(&g.pos.right,1,2,binary);
+    fread(&g.pos.down, 1, 2, binary);
+    fread(&g.pos.right, 1, 2, binary);
     lvl.gems.emplace_back(g);
   }
   // logos
-  fread(&numOfElements,1,1,binary);
-  lvl.miscellaneous.reserve(numOfElements+1);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  lvl.miscellaneous.reserve(nElements + 1);
+  for (size_t i = 0; i < nElements; ++i) {
     logo lg;
-    long graphicAddr=0;
-    fread(&graphicAddr,1,2,binary);
-    graphicAddr+=0x300; // section offset in binary image
+    long graphicAddr = 0;
+    fread(&graphicAddr, 1, 2, binary);
+    graphicAddr += 0x300; // section offset in binary image
     size_t currOffset = ftell(binary);
-    std::string logoName = aldoVersion==1 ? levelNamesAldo1[levelNumber] : levelNamesAldo2[levelNumber];
-    if(numOfElements>1)
-      logoName+=std::to_string(i);
+    std::string logoName = aldoVersion == 1 ? levelNamesAldo1[levelNumber]
+                                            : levelNamesAldo2[levelNumber];
+    if (nElements > 1)
+      logoName += std::to_string(i);
     logoName += std::string(".png");
     lg.filename = logoName;
-    // fprintf(stderr,"%lx - %s\n",graphicAddr,logoName.c_str());
-    fseek(binary,graphicAddr,SEEK_SET);
-    fread(&lg.pos.right,1,2,binary);
-    fread(&lg.pos.down,1,2,binary);
-    graphicAddr+=4;
-    struct graphicPositioned res = readImage(binary,graphicAddr,logoName.c_str(),false,0,0,0,aldoVersion,renderer);
-    if(res.tex==nullptr) // FIXME: this is probably a source of error
+    fseek(binary, graphicAddr, SEEK_SET);
+    fread(&lg.pos.right, 1, 2, binary);
+    fread(&lg.pos.down, 1, 2, binary);
+    graphicAddr += 4;
+    struct graphicPositioned res =
+        readImage(binary, graphicAddr, logoName.c_str(), false, 0, 0, 0,
+                  aldoVersion, renderer);
+    if (res.tex == nullptr) // FIXME: this is probably a source of error
     {
       lg.filename = lastFilename;
       lg.tex = lastTex;
-    }
-    else
-    {
-      lg.tex = res.tex;
+    } else {
       lastFilename = logoName;
+      lg.tex = res.tex;
     }
     lg.dim = res.dim;
     lg.renderer = renderer;
-    lg.filename=aldoFolder+lg.filename;
-    fseek(binary,currOffset,SEEK_SET);
+    lg.filename = aldoFolder + lg.filename;
+    fseek(binary, currOffset, SEEK_SET);
     lvl.miscellaneous.emplace_back(lg);
   }
   // barriers
-  fread(&numOfElements,1,1,binary);
-  lvl.barriers.resize(numOfElements);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  lvl.barriers.resize(nElements);
+  for (size_t i = 0; i < nElements; ++i) {
     barrier b;
-    fread(&b.pos.down,1,2,binary);
-    fread(&b.pos.right,1,2,binary);
+    fread(&b.pos.down, 1, 2, binary);
+    fread(&b.pos.right, 1, 2, binary);
     lvl.barriers[i] = b;
   }
   // fires
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     fire f;
-    fread(&f.numOfSegments,1,1,binary);
-    fread(&f.pos.down,1,2,binary);
-    fread(&f.pos.right,1,2,binary);
+    fread(&f.numOfSegments, 1, 1, binary);
+    fread(&f.pos.down, 1, 2, binary);
+    fread(&f.pos.right, 1, 2, binary);
     lvl.fires.emplace_back(f);
   }
   // vanishing platforms(straight lines)
-  fread(&numOfElements,1,1,binary);
-  for(size_t i=0;i<numOfElements;++i)
-  {
+  fread(&nElements, 1, 1, binary);
+  for (size_t i = 0; i < nElements; ++i) {
     line vp;
-    fread(&vp.color,1,1,binary);
-    fread(&vp.width,1,2,binary);
-    fread(&vp.pos.down,1,2,binary); // vertical pos
-    fread(&vp.pos.right,1,2,binary); // horizontal pos
+    fread(&vp.color, 1, 1, binary);
+    fread(&vp.width, 1, 2, binary);
+    fread(&vp.pos.down, 1, 2, binary);  // vertical pos
+    fread(&vp.pos.right, 1, 2, binary); // horizontal pos
     lvl.lines.emplace_back(vp);
   }
   // aldo start pos
-  fread(&lvl.aldoStartPos.right,1,2,binary);
-  fread(&lvl.aldoStartPos.down,1,2,binary);
-  // fprintf(stderr, "aldo starts at(%i,%i) - read end: %lx\n",lvl.aldoPos.x,lvl.aldoPos.y,ftell(binary));
-  fprintf(stderr,"------- Level loc: %lx - %lx\n",startAdr,ftell(binary));
+  fread(&lvl.aldoStartPos.right, 1, 2, binary);
+  fread(&lvl.aldoStartPos.down, 1, 2, binary);
 }
 
-void readLevels(FILE* binary, long levelDataOffset, size_t aldoVersion, SDL_Renderer* renderer, struct gameData& linfo)
-{
-  uint8_t numOfLevels=10;
+void readLevels(FILE *binary, long levelDataOffset, size_t aldoVersion,
+                SDL_Renderer *renderer, struct gameData &linfo) {
+  uint8_t numOfLevels = 10;
   std::vector<long> levelPtr;
-  fseek(binary,levelDataOffset,SEEK_SET);
+  fseek(binary, levelDataOffset, SEEK_SET);
   // read number of levels and the pointer list
-  fread(&numOfLevels,1,1,binary);
+  fread(&numOfLevels, 1, 1, binary);
   levelPtr.resize(numOfLevels);
   linfo.levels.resize(numOfLevels);
-  for(size_t i=0;i<numOfLevels;++i)
-  {
-    fread(&levelPtr[i],1,2,binary);
-    levelPtr[i]+=0x300; // section offset in binary image
+  for (size_t i = 0; i < numOfLevels; ++i) {
+    fread(&levelPtr[i], 1, 2, binary);
+    levelPtr[i] += 0x300; // section offset in binary image
   }
-  if(aldoVersion==2)
-  {
+  if (aldoVersion == 2) {
     levelPtr.resize(numOfLevels);
-    linfo.levels.resize(numOfLevels+2); // maze craze 3 variants
+    linfo.levels.resize(numOfLevels + 2); // maze craze 3 variants
     // maze craze: code at bb70 (0x1540 in assembly) gets called as init fct
-    // guess2    : code at bbAC (0x158C in assembly) - init function seems to only change color palette maybe or yet unciphered data
-    // further redirection at 0x3B27 -> 0x3EC3
-    // that loads code at 3b35 -> 3bc7 + (cs:0x28 & 0xE) (time maybe?) - with cs:0x28==0x8 its 3b3d -> resulting in 0x4040 (0x4340 in binary) being the levelData, possible other addresses: 0x4040 (0x4340), 0x3E05 (0x4105), 0x4296 (0x4596) ... no this cannot be reached ... 0x3B07 (0x3E07), 0x3D01 (0x4001)
+    // guess2    : code at bbAC (0x158C in assembly) - init function seems to
+    // only change color palette maybe or yet unciphered data further
+    // redirection at 0x3B27 -> 0x3EC3 that loads code at 3b35 -> 3bc7 +
+    // (cs:0x28 & 0xE) (time maybe?) - with cs:0x28==0x8 its 3b3d -> resulting
+    // in 0x4040 (0x4340 in binary) being the levelData, possible other
+    // addresses: 0x4040 (0x4340), 0x3E05 (0x4105), 0x4296 (0x4596) ... no this
+    // cannot be reached ... 0x3B07 (0x3E07), 0x3D01 (0x4001)
   }
   // read each level data
-  for(size_t l=0;l<numOfLevels;++l)
-  {
-    auto& lvl = linfo.levels[l];
-    fseek(binary,levelPtr[l],SEEK_SET);
-    if(aldoVersion==2)
-    {
+  for (size_t l = 0; l < numOfLevels; ++l) {
+    auto &lvl = linfo.levels[l];
+    fseek(binary, levelPtr[l], SEEK_SET);
+    if (aldoVersion == 2) {
       uint16_t word;
-      fread(&word,1,2,binary);
-      if(word == 0xFFFF) // 0xFF indicates a pointer to an initFct() in the next two bytes and therefore possibly multiple instances of this level in case of maze craze
+      fread(&word, 1, 2, binary);
+      if (word == 0xFFFF) // 0xFF indicates a pointer to an initFct() in the
+                          // next two bytes and therefore possibly multiple
+                          // instances of this level in case of maze craze
       {
         uint16_t introFct;
-        fread(&introFct,1,2,binary);
+        fread(&introFct, 1, 2, binary);
         linfo.levels[l].introFct = introFct;
-      }
-      else 
-        fseek(binary,-2,SEEK_CUR);
-      if(aldoVersion==2 && l==3) { // maze craze - append two variants to the back
-        fseek(binary,fileLevels2Variants[1].offset,SEEK_SET);
-        readLevel(binary,linfo.levels[linfo.levels.size()-2],aldoVersion,l,renderer);
-        fseek(binary,fileLevels2Variants[2].offset,SEEK_SET);
-        readLevel(binary,linfo.levels[linfo.levels.size()-1],aldoVersion,l,renderer);
-        fseek(binary,fileLevels2Variants[0].offset,SEEK_SET);
+      } else
+        fseek(binary, -2, SEEK_CUR);
+      if (aldoVersion == 2 &&
+          l == 3) { // maze craze - append two variants to the back
+        fseek(binary, fileLevels2Variants[1].offset, SEEK_SET);
+        readLevel(binary, linfo.levels[linfo.levels.size() - 2], aldoVersion, l,
+                  renderer);
+        fseek(binary, fileLevels2Variants[2].offset, SEEK_SET);
+        readLevel(binary, linfo.levels[linfo.levels.size() - 1], aldoVersion, l,
+                  renderer);
+        fseek(binary, fileLevels2Variants[0].offset, SEEK_SET);
       }
     }
-    readLevel(binary,linfo.levels[l],aldoVersion,l,renderer);
+    readLevel(binary, linfo.levels[l], aldoVersion, l, renderer);
   }
-  const std::vector<std::string>* namesPtr = nullptr;
-  switch(aldoVersion)
-  {
-    case 1: namesPtr = &levelNamesAldo1; break;
-    case 2: namesPtr = &levelNamesAldo2; break;
-    case 3: namesPtr = &levelNamesAldo3; break;
-    default: break;
+  const std::vector<std::string> *namesPtr = nullptr;
+  switch (aldoVersion) {
+  case 1:
+    namesPtr = &levelNamesAldo1;
+    break;
+  case 2:
+    namesPtr = &levelNamesAldo2;
+    break;
+  case 3:
+    namesPtr = &levelNamesAldo3;
+    break;
+  default:
+    break;
   }
-  if(namesPtr)
-  {
-    for(size_t i=0;i<namesPtr->size();++i)
+  if (namesPtr) {
+    for (size_t i = 0; i < namesPtr->size(); ++i)
       linfo.levels[i].name = namesPtr->at(i);
   }
 }
 
-std::string dosToStdString(FILE* binary, uint16_t addr)
-{
+std::string dosToStdString(FILE *binary, uint16_t addr) {
   std::string result;
   char c;
-  fseek(binary,addr,SEEK_SET);
+  fseek(binary, addr, SEEK_SET);
   do {
-    fread(&c,1,1,binary);
-    result+=c;
-  } while (c!='$');
+    fread(&c, 1, 1, binary);
+    result += c;
+  } while (c != '$');
   result.pop_back();
-  if(result.back()=='\n')
+  if (result.back() == '\n')
     result.pop_back();
-  if(result.back()=='\r')
+  if (result.back() == '\r')
     result.pop_back();
   return result;
 }
 
-std::vector<std::string> dostextlist(FILE* binary, uint16_t addr)
-{
+std::vector<std::string> dostextlist(FILE *binary, uint16_t addr) {
   size_t currAddr = ftell(binary);
-  fseek(binary,addr,SEEK_SET);
+  fseek(binary, addr, SEEK_SET);
   std::vector<std::string> result;
   std::vector<uint16_t> addresses;
-  uint8_t numOfEntries=0;
-  fread(&numOfEntries,1,1,binary);
+  uint8_t numOfEntries = 0;
+  fread(&numOfEntries, 1, 1, binary);
   result.resize(numOfEntries);
   uint8_t unknown;
-  fread(&unknown,1,1,binary); // dummy, alignment, ... don't know
+  fread(&unknown, 1, 1, binary); // dummy, alignment, ... don't know
   addresses.resize(numOfEntries);
-  for(size_t i=0;i<numOfEntries;++i)
-    fread(&addresses[i],1,2,binary);
-  for(size_t i=0;i<numOfEntries;++i)
-    result[i] = dosToStdString(binary,addresses[i]);
-  fseek(binary,currAddr,SEEK_SET);
+  for (size_t i = 0; i < numOfEntries; ++i)
+    fread(&addresses[i], 1, 2, binary);
+  for (size_t i = 0; i < numOfEntries; ++i)
+    result[i] = dosToStdString(binary, addresses[i]);
+  fseek(binary, currAddr, SEEK_SET);
   return result;
 }
 
-std::vector<int16_t> readJumpTrajectory(FILE* binary, size_t addr)
-{
+std::vector<int16_t> readJumpTrajectory(FILE *binary, size_t addr) {
   size_t currAddr = ftell(binary);
-  fseek(binary,addr,SEEK_SET);
-  size_t numOfEntries = 32;
-  std::vector<int16_t> result(numOfEntries); // can this be determined or is this fixed? 11 non zero values
-  for(size_t i=0;i<numOfEntries;++i)
-    fread(&result[i],1,2,binary);
-  fseek(binary,currAddr,SEEK_SET);
+  fseek(binary, addr, SEEK_SET);
+  const size_t numOfEntries = 32;
+  std::vector<int16_t> result(numOfEntries);
+  for (size_t i = 0; i < numOfEntries; ++i)
+    fread(&result[i], 1, 2, binary);
+  fseek(binary, currAddr, SEEK_SET);
   return result;
 }
 
-int readAndExtractAldoFiles(const char* filename, struct gameData& target, SDL_Renderer* renderer)
-{
-	target.image = fopen(filename,"rb");
-	if(!target.image)
-	{
-		fprintf(stderr, "Cannot open input file %s\n",filename);
-		return 1;
-	}
-	if(strlen(filename)>7) // aldo version from binary name
-	{
-		int num = atoi(filename+strlen(filename)-5);
-		if(num>1)
-			target.version = num;
-    fprintf(stderr, "Aldo version %i\n",target.version);
-	}
+int readAndExtractAldoFiles(const char *filename, struct gameData &target,
+                            SDL_Renderer *renderer) {
+  target.image = fopen(filename, "rb");
+  if (!target.image) {
+    fprintf(stderr, "Cannot open input file %s\n", filename);
+    return 1;
+  }
+  if (strlen(filename) > 7) // aldo version from binary name
+  {
+    int num = atoi(filename + strlen(filename) - 5);
+    if (num > 1)
+      target.version = num;
+    fprintf(stderr, "Aldo version %i\n", target.version);
+  }
   target.renderer = renderer;
-  std::string aldoFolder = target.version==1 ? "aldo1/" : "aldo2/";
-	if(target.version==1)
-	{
-    target.chest        = graphic(0x28B0);
+  std::string aldoFolder = target.version == 1 ? "aldo1/" : "aldo2/";
+  if (target.version == 1) {
+    target.chest = graphic(0x28B0);
     target.barrelSource = graphic(0x299D);
-    target.barrelSinks  = graphic(0x29D6);
-    target.barrier      = graphic(0x2E19);
-    target.fire         = graphic(0x2E40);
-    target.platform     = graphic(0x3061);
-    target.ladder       = graphic(0x3085);
-    target.aldoStatic   = graphic(0x39d0);
+    target.barrelSinks = graphic(0x29D6);
+    target.barrier = graphic(0x2E19);
+    target.fire = graphic(0x2E40);
+    target.platform = graphic(0x3061);
+    target.ladder = graphic(0x3085);
+    target.aldoStatic = graphic(0x39d0);
     target.gems.emplace_back(graphic(0x2EE1));
     target.gems.emplace_back(graphic(0x2F1A));
     target.gems.emplace_back(graphic(0x2F53));
     target.gems.emplace_back(graphic(0x2FF4));
-    target.allGone      = graphicPositioned(0x5496);
+    target.allGone = graphicPositioned(0x5496);
     target.introGraphics.emplace_back(graphicPositioned(0x57a0));
     target.introGraphics.emplace_back(graphicPositioned(0x8da0));
     target.introGraphics.emplace_back(graphicPositioned(0xc720));
     target.introGraphics.emplace_back(graphicPositioned(0xcd1f));
     target.introGraphics.emplace_back(graphicPositioned(0xcf2d));
-    target.aldoAnims   = textureAtlasAldo(0x06B0,16,8,0x30C8,0x31D0,renderer);
-    target.barrelAnims = textureAtlasBarrel(0x2A09,8,renderer);
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3A20));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3A24));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3A4D));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3A51));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3A97));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3ADC));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3B1C));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3B20));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3B5E));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3B9D));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3BDB));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3C1E));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3C22));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3C66));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3CA7));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3CE5));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3D10));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3D2A));
-    target.introTexts.emplace_back(dosToStdString(target.image,0x3D6C));
-    readLevels(target.image,fileLevels[0].offset,target.version,renderer,target);
-	}
-  else if(target.version==2)
-	{
-    target.chest        = graphic(0x29B0);
+    target.aldoAnims =
+        textureAtlasAldo(0x06B0, 16, 8, 0x30C8, 0x31D0, renderer);
+    target.barrelAnims = textureAtlasBarrel(0x2A09, 8, renderer);
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3A20));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3A24));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3A4D));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3A51));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3A97));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3ADC));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3B1C));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3B20));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3B5E));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3B9D));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3BDB));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3C1E));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3C22));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3C66));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3CA7));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3CE5));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3D10));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3D2A));
+    target.introTexts.emplace_back(dosToStdString(target.image, 0x3D6C));
+    readLevels(target.image, fileLevels[0].offset, target.version, renderer,
+               target);
+  } else if (target.version == 2) {
+    target.chest = graphic(0x29B0);
     target.barrelSource = graphic(0x2A9D);
-    target.barrelSinks  = graphic(0x2AD6);
-    target.barrier      = graphic(0x2F19);
-    target.fire         = graphic(0x2F40);
-    target.platform     = graphic(0x3161);
-    target.ladder       = graphic(0x3185);
-    target.aldoStatic   = graphic(0x3ad0);
+    target.barrelSinks = graphic(0x2AD6);
+    target.barrier = graphic(0x2F19);
+    target.fire = graphic(0x2F40);
+    target.platform = graphic(0x3161);
+    target.ladder = graphic(0x3185);
+    target.aldoStatic = graphic(0x3ad0);
     target.gems.emplace_back(graphic(0x2FE1));
     target.gems.emplace_back(graphic(0x301A));
     target.gems.emplace_back(graphic(0x30F4));
     target.gems.emplace_back(graphic(0x3053));
-    target.allGone      = graphicPositioned(0x9dda);
+    target.allGone = graphicPositioned(0x9dda);
     target.introGraphics.emplace_back(graphicPositioned(0x0BD60));
     target.introGraphics.emplace_back(graphicPositioned(0x0BECF));
     target.introGraphics.emplace_back(graphicPositioned(0x0C0A1));
@@ -1027,21 +986,21 @@ int readAndExtractAldoFiles(const char* filename, struct gameData& target, SDL_R
     target.outroGraphics.emplace_back(graphicPositioned(0x1227D));
     target.outroGraphics.emplace_back(graphicPositioned(0x123D7));
     target.outroGraphics.emplace_back(graphicPositioned(0x12721));
-    target.aldoAnims   = textureAtlasAldo(0x07B0,16,8,0x30C8,0x31D0,renderer);
-    target.barrelAnims = textureAtlasBarrel(0x2B09,8,renderer);
-    target.introTexts  = dostextlist(target.image,0xA0f0);
-    readLevels(target.image,fileLevels2[0].offset,target.version,renderer,target);
-	}
-  else
-  {
-    fprintf(stderr,"Unsupported aldo version %d - abort reading level data",target.version);
+    target.aldoAnims =
+        textureAtlasAldo(0x07B0, 16, 8, 0x30C8, 0x31D0, renderer);
+    target.barrelAnims = textureAtlasBarrel(0x2B09, 8, renderer);
+    target.introTexts = dostextlist(target.image, 0xA0f0);
+    readLevels(target.image, fileLevels2[0].offset, target.version, renderer,
+               target);
+  } else {
+    fprintf(stderr, "Unsupported aldo version %d - abort reading level data",
+            target.version);
     fclose(target.image);
     return 1;
   }
-  target.jumpTrajectory = readJumpTrajectory(target.image,0x0340);
+  target.jumpTrajectory = readJumpTrajectory(target.image, 0x0340);
   target.load();
-	fclose(target.image);
+  fclose(target.image);
   target.image = nullptr;
-  fprintf(stderr,"Read successfully\n");
-	return 0;
+  return 0;
 }

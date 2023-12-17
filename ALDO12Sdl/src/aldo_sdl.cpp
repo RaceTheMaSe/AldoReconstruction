@@ -1,3 +1,4 @@
+#include "debug.h"
 #include "readAldo.h"
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_blendmode.h>
@@ -10,11 +11,13 @@
 #include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
+
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
 #include <stdbool.h>
 #include <string>
+
 #ifdef _WIN32
 #include "compat_stuff.h"
 #include <windows.h>
@@ -22,7 +25,6 @@
 #include <SDL2/SDL_syswm.h>
 #include <unistd.h>
 #endif
-#include "debug.h"
 
 // code is based on the original but slightly changed to work with current plain
 // pixel data instead of the 16 bitplane color palettes of cga/ega/vga
@@ -33,6 +35,7 @@
 // are redrawn
 // x == left/right/horizontal position
 // y == top/bottom/vertical position
+
 int16_t width_ = 640;
 int16_t height_ = 350;
 int16_t fontSize = 12;
@@ -48,25 +51,25 @@ SDL_Texture *debugTex = nullptr;
 #endif
 SDL_Rect windowRect;
 TTF_Font *font = nullptr;
-bool isRunning = true;
-
-int numOfKeys = SDL_NUM_SCANCODES;
-Sint8 keys_[SDL_NUM_SCANCODES] = {};
-const Uint8 *keyboardState;
-bool inpMove_[5] = {};
-bool inputActive = true;
-struct game game;
 const char *font_path =
     "/usr/share/fonts/truetype/freefont/FreeMono.ttf"; // linux and maybe ubuntu
                                                        // specific location
-const uint8_t staticGeo = 0x1;
-const uint8_t staticOrLadder = 0x3;
+
+bool isRunning = true;
+struct game game;
+int numOfKeys =
+    SDL_SCANCODE_NUMLOCKCLEAR; // SDL_NUM_SCANCODES; - should be enough
+const Uint8 *keyboardState;
+bool inputActive = true;
 
 uint8_t readPixel(position pos);
 
 // helper functions
 bool odd(int v) { return v & 0x1; }
 bool even(int v) { return v & 0x2; }
+
+const uint8_t staticGeo = 0x1;
+const uint8_t staticOrLadder = 0x3;
 
 bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
 
@@ -150,7 +153,7 @@ void processEvents() {
 
 void processInput() {
   if (inputActive) // barrier to prevent aldo bug that key is infinately pressed
-                   // when active during level transition
+                   // when active during level transition - not implemented
   {
     game.input.keyRight = keyboardState[SDL_SCANCODE_RIGHT];
     game.input.keyLeft = keyboardState[SDL_SCANCODE_LEFT];
