@@ -36,7 +36,6 @@
 int16_t width_ = 640;
 int16_t height_ = 350;
 int16_t fontSize = 12;
-size_t MAX_NUMBER_OF_BARRELS = 8;
 
 SDL_Window *window = nullptr;
 SDL_Renderer *renderer = nullptr;
@@ -111,11 +110,13 @@ const uint8_t staticOrLadder = 0x3;
 // rand() - original does a dos system time api call
 #define BARREL_ROLL_DIR()                                                      \
   if (odd(rand()))                                                             \
-    b.state = (BMS_DIR_TWO | BMS_UNKNOWN3 | BMS_SOLID);                        \
+    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_SOLID);                         \
   else                                                                         \
-    b.state = (BMS_DIR_RIGHT | BMS_UNKNOWN3 | BMS_SOLID)
+    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_SOLID)
 
-#define BARREL_CHANGE_DIR() b.state ^= (BMS_DIR_RIGHT | BMS_DIR_TWO)
+#define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
+
+#define BS_FALLING_FIRE (BS_FALLING | BS_NON_SOLID)
 
 uint8_t readPixel(position pos);
 
@@ -756,14 +757,13 @@ graphic animLadder() {
 
 graphic animBarrelAtlas(const barrel &b) {
   const auto &anims = game.data.barrelAnims;
-  if (b.state & BMS_UNKNOWN3)
+  if (b.state & BS_ANIM_TURN)
     return anims.clear;
-  if (b.state & (BMS_FALLING | BMS_UNKNOWN4))
+  if (b.state & BS_FALLING_FIRE)
     return anims.fall;
-  if (b.state & BMS_LADDER_WIGGLE)
+  if (b.state & BS_LADDER_START)
     return anims.fall;
-  uint16_t y = b.pos.down & 0x0F;
-  return anims.rotate[y % anims.rotate.size()];
+  return anims.rotate[(b.pos.down & 0xF) % anims.rotate.size()];
 }
 
 void animBarrels() {
@@ -836,15 +836,16 @@ void updateBarrels() {
   }
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
-    if (b.state & BMS_SOLID) {
+    if (b.state & BS_SOLID) {
       if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
-        b.state = BMS_LADDER_WIGGLE;
+        b.state = BS_LADDER_START;
       else {
         if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
             !isWalkable(position(13, 13))) {
-          b.state = BMS_FALLING;
+          b.state = BS_FALLING;
         } else {
-          if ((b.state & BMS_DIR_RIGHT) == 0) {
+          // rolling
+          if ((b.state & BS_DIR_RIGHT) == 0) {
             if (readPixel(b.pos + position(0, 8)) == staticGeo ||
                 readPixel(b.pos + position(-1, 8)) == staticGeo ||
                 isAtLeftEnd(b)) {
@@ -860,19 +861,19 @@ void updateBarrels() {
           }
         }
       }
-    } else if (b.state & BMS_FALLING) {
+    } else if (b.state & BS_FALLING) {
       if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
           !isWalkable(position(13, 13))) {
         BARREL_FALL();
       } else {
         BARREL_ROLL_DIR();
       }
-    } else {
+    } else { // LADDER START
       BARREL_FALL();
-      if (!isOnLadder(b.pos)) {
+      if (!isOnLadder(b.pos)) { // moved too far?
         BARREL_FALL_REVERT();
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
-          b.state = (BMS_UNKNOWN4 | BMS_FALLING);
+          b.state = BS_FALLING_FIRE;
         else {
           BARREL_ROLL_DIR();
         }

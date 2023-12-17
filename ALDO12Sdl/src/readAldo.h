@@ -103,15 +103,15 @@ struct line {
 };
 
 enum barrelMoveStateMask : uint8_t {
-  BMS_NONE = 0,
-  BMS_SOLID = 0x01,
-  BMS_FALLING = 0x02,
-  BMS_LADDER_WIGGLE = 0x04,
-  BMS_UNKNOWN2 = 0x08,
-  BMS_UNKNOWN3 = 0x10,
-  BMS_UNKNOWN4 = 0x20, // true == falling but not on ladder
-  BMS_DIR_TWO = 0x40,
-  BMS_DIR_RIGHT = 0x80
+  BS_NONE = 0,
+  BS_SOLID = 0x01,
+  BS_FALLING = 0x02,
+  BS_LADDER_START = 0x04,
+  BS_UNKNOWN2 = 0x08, // maybe unused - above are states, below are flags
+  BS_ANIM_TURN = 0x10,
+  BS_NON_SOLID = 0x20, // fire ... or solid geom???
+  BS_DIR_LEFT = 0x40,
+  BS_DIR_RIGHT = 0x80
 };
 
 struct barrelMoveState {
@@ -147,7 +147,7 @@ struct barrel {
   position pos;
   dimension dim = dimension(15, 11); // was 15/11 32/13
   offset off = offset(5, 2);         // collision check
-  uint8_t state = BMS_FALLING;
+  uint8_t state = BS_FALLING;
 };
 
 struct moveState {
@@ -425,6 +425,7 @@ enum gameState {
 static uint8_t gameTimeStart = 96;
 static uint8_t gameTimeDecrease = 3;
 static uint8_t aldoLifesLeftStart = 4;
+static uint8_t MAX_NUMBER_OF_BARRELS = 8;
 
 struct game {
   inputState input;
