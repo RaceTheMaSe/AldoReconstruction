@@ -104,7 +104,7 @@ struct line {
 
 enum barrelMoveStateMask : uint8_t {
   BS_NONE = 0,
-  BS_SOLID = 0x01,
+  BS_ROLLING = 0x01,
   BS_FALLING = 0x02,
   BS_LADDER_START = 0x04,
   BS_UNKNOWN2 = 0x08, // maybe unused - above are states, below are flags

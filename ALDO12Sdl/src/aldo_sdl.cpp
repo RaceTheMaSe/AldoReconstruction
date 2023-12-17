@@ -110,9 +110,9 @@ const uint8_t staticOrLadder = 0x3;
 // rand() - original does a dos system time api call
 #define BARREL_ROLL_DIR()                                                      \
   if (odd(rand()))                                                             \
-    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_SOLID);                         \
+    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_ROLLING);                       \
   else                                                                         \
-    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_SOLID)
+    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_ROLLING)
 
 #define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
 
@@ -461,6 +461,8 @@ bool isAldoOnLadderUpCheck() {
   game.aldo.pos.down -= 2;
   bool bIsOnLadder = isAldoOnLadder();
   game.aldo.pos.down += 2;
+  if (bIsOnLadder)
+    fprintf(stdout, "Ladder up\n");
   return bIsOnLadder;
 }
 
@@ -468,6 +470,8 @@ bool isAldoOnLadderDownCheck() {
   game.aldo.pos.down += 2;
   bool bIsOnLadder = isAldoOnLadder();
   game.aldo.pos.down -= 2;
+  if (bIsOnLadder)
+    fprintf(stdout, "Ladder down\n");
   return bIsOnLadder;
 }
 
@@ -836,7 +840,7 @@ void updateBarrels() {
   }
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
-    if (b.state & BS_SOLID) {
+    if (b.state & BS_ROLLING) {
       if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
         b.state = BS_LADDER_START;
       else {
@@ -844,7 +848,6 @@ void updateBarrels() {
             !isWalkable(position(13, 13))) {
           b.state = BS_FALLING;
         } else {
-          // rolling
           if ((b.state & BS_DIR_RIGHT) == 0) {
             if (readPixel(b.pos + position(0, 8)) == staticGeo ||
                 readPixel(b.pos + position(-1, 8)) == staticGeo ||
@@ -870,7 +873,7 @@ void updateBarrels() {
       }
     } else { // LADDER START
       BARREL_FALL();
-      if (!isOnLadder(b.pos)) { // moved too far?
+      if (!isOnLadder(b.pos)) {
         BARREL_FALL_REVERT();
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
           b.state = BS_FALLING_FIRE;
