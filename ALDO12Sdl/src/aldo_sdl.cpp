@@ -506,9 +506,10 @@ bool isOutsideSink(const barrelSink &s, const barrel &b) {
   // https://helloacm.com/rectangle-intersection-test/ and
   // https://stackoverflow.com/questions/2752349/fast-rectangle-to-rectangle-intersection
   position barrelTopLeft = b.pos;
-  position barrelBottomRight = b.pos + position(b.dim.width, b.dim.height);
+  position barrelBottomRight =
+      barrelTopLeft + position(b.dim.width, b.dim.height);
   position sinkTopLeft = s.pos;
-  position sinkBottomRight = s.pos + position(s.dim.width, s.dim.height);
+  position sinkBottomRight = sinkTopLeft + position(s.dim.width, s.dim.height);
   if (!(barrelTopLeft.right > sinkBottomRight.right ||
         barrelTopLeft.down > sinkBottomRight.down ||
         barrelBottomRight.right < sinkTopLeft.right ||
@@ -711,7 +712,6 @@ void spawnBarrel() {
       return;
     if (odd(game.cycleCounter))
       return;
-    game.numOfActiveBarrels++;
     std::vector<barrelSource> &sources =
         game.data.levels[game.currentLevel % game.data.levels.size()]
             .barrelSources;
@@ -723,7 +723,8 @@ void spawnBarrel() {
                             // versions?
     }
     game.barrels.emplace_back(barrel(from->pos));
-  }
+  } else
+    game.spawnMode = SM_GROUP_DONE;
 }
 
 graphic animRun() {
@@ -809,34 +810,28 @@ bool isAtLeftEnd(const barrel &b) {
 }
 
 void removeIfFinished(barrel &b, size_t &i) {
-  bool isFinished = false;
-  for (const auto &s :
-       game.data.levels[game.currentLevel % game.data.levels.size()]
-           .barrelSinks) {
-    if (isOutsideSink(s, b)) {
-      b.pos.right -= 10;
-      b.pos.down -= 12;
-      game.numOfActiveBarrels--;
-      if (game.numOfActiveBarrels == 0) {
-        game.spawnMode = SM_DELAYING;
+  const auto &levelIdx = game.currentLevel % game.data.levels.size();
+  const auto &sinks = game.data.levels[levelIdx].barrelSinks;
+  for (const auto &s : sinks) {
+    if (!isOutsideSink(s, b)) {
+      game.barrels.erase(game.barrels.begin() + i);
+      if (game.barrels.empty()) {
+        // new round of barrel spawns
+        game.spawnMode = SM_WAITING;
         game.spawnDelay = 100;
-        isFinished = true;
-        break;
       }
+      return;
     }
   }
-  if (!isFinished)
-    ++i;
-  else
-    game.barrels.erase(game.barrels.begin() + i);
+  ++i;
 }
 
 void updateBarrels() {
-  if (game.spawnMode == SM_DELAYING) {
+  if (game.spawnMode == SM_WAITING) {
     game.spawnDelay--;
     if (game.spawnDelay == 0)
-      game.spawnMode = SM_ACTIVE;
-  } else if (game.spawnMode == SM_ACTIVE) {
+      game.spawnMode = SM_SPAWN;
+  } else if (game.spawnMode == SM_SPAWN) {
     spawnBarrel();
   }
   for (size_t i = 0; i < game.barrels.size();) {

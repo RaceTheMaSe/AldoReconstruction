@@ -106,7 +106,7 @@ enum barrelMoveStateMask : uint8_t {
   BMS_NONE = 0,
   BMS_SOLID = 0x01,
   BMS_FALLING = 0x02,
-  BMS_UNKNOWN = 0x04,
+  BMS_LADDER_WIGGLE = 0x04,
   BMS_UNKNOWN2 = 0x08,
   BMS_UNKNOWN3 = 0x10,
   BMS_UNKNOWN4 = 0x20, // true == falling but not on ladder
@@ -137,9 +137,9 @@ struct inputState {
 
 enum barrelSpawnMode : uint8_t {
   SM_NONE = 0,
-  SM_DELAYING = 1,
-  SM_ACTIVE = 2,
-  SM_FINISHED = 8
+  SM_WAITING = 1,
+  SM_SPAWN = 2,
+  SM_GROUP_DONE = 8
 };
 
 struct barrel {
@@ -147,7 +147,7 @@ struct barrel {
   position pos;
   dimension dim = dimension(15, 11); // was 15/11 32/13
   offset off = offset(5, 2);         // collision check
-  uint8_t state = BMS_FALLING;       // see barrelMoveState for meaning of bits
+  uint8_t state = BMS_FALLING;
 };
 
 struct moveState {
@@ -441,7 +441,7 @@ struct game {
   size_t score = 0;
   int8_t lifesLeft = aldoLifesLeftStart;
   bool tickTock = false;
-  barrelSpawnMode spawnMode = SM_DELAYING;
+  barrelSpawnMode spawnMode = SM_WAITING;
   size_t spawnDelay = 1;
   struct aldo aldo;
   std::vector<barrel> barrels;
