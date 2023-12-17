@@ -61,62 +61,6 @@ const char *font_path =
                                                        // specific location
 const uint8_t staticGeo = 0x1;
 const uint8_t staticOrLadder = 0x3;
-#define JUMP_RIGHT MS_JUMP | MS_MOVE_RIGHT
-#define JUMP_LEFT MS_JUMP | MS_MOVE_LEFT
-#define MOVE_LEFT MS_MOVE_LEFT | MS_WALK
-#define MOVE_RIGHT MS_MOVE_RIGHT | MS_WALK
-#define MOVE_DOWN MS_LADDER_ACTION | MS_LADDER_DOWN
-#define MOVE_UP MS_LADDER_ACTION | MS_LADDER_UP
-#define MOVE_SIDEWAYS (MS_MOVE_RIGHT | MS_MOVE_LEFT)
-
-#define APPLY_UP()                                                             \
-  game.aldo.state = MOVE_UP;                                                   \
-  game.aldo.pos.down -= 2
-
-#define APPLY_DOWN()                                                           \
-  game.aldo.state = MOVE_DOWN;                                                 \
-  game.aldo.pos.down += 2
-
-#define APPLY_LEFT()                                                           \
-  game.aldo.state = MOVE_LEFT;                                                 \
-  game.aldo.pos.right -= 2
-
-#define APPLY_RIGHT()                                                          \
-  game.aldo.state = MOVE_RIGHT;                                                \
-  game.aldo.pos.right += 2
-
-#define APPLY_JUMP_LEFT()                                                      \
-  game.aldo.state = JUMP_LEFT;                                                 \
-  game.aldo.pos.right -= 2
-
-#define APPLY_JUMP_RIGHT()                                                     \
-  game.aldo.state = JUMP_RIGHT;                                                \
-  game.aldo.pos.right += 2
-
-#define SLIDE_LEFT() game.aldo.pos.right -= 2
-
-#define SLIDE_RIGHT() game.aldo.pos.right += 2
-
-#define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
-
-#define BARREL_LEFT() b.pos.right -= 2
-
-#define BARREL_RIGHT() b.pos.right += 2
-
-#define BARREL_FALL() b.pos.down += 2
-
-#define BARREL_FALL_REVERT() b.pos.down -= 2
-
-// rand() - original does a dos system time api call
-#define BARREL_ROLL_DIR()                                                      \
-  if (odd(rand()))                                                             \
-    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_ROLLING);                       \
-  else                                                                         \
-    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_ROLLING)
-
-#define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
-
-#define BS_FALLING_FIRE (BS_FALLING | BS_NON_SOLID)
 
 uint8_t readPixel(position pos);
 
@@ -164,32 +108,6 @@ template <typename T> T clamp(T x, T a, T b) {
 }
 
 // helper functions end
-
-SDL_Rect pRect = {};
-/*
-- x, y: upper left corner.
-- texture, rect: outputs.
-- source: https://iqcode.com/code/other/sdl-render-text - Rubixphys12
-*/
-void renderText(SDL_Renderer *renderer, int x, int y, const char *text,
-                TTF_Font *font) {
-  SDL_Color textColor = {255, 255, 255, 0};
-  SDL_Color textBackground = {0, 0, 0, 255};
-  SDL_Surface *surface =
-      TTF_RenderText_Shaded(font, text, textColor, textBackground);
-  // SDL_SetSurfaceBlendMode(surface,SDL_BLENDMODE_ADD);
-  if (!surface)
-    return;
-  SDL_Texture *tempTex = SDL_CreateTextureFromSurface(renderer, surface);
-  SDL_Rect tempRect;
-  tempRect.x = x;
-  tempRect.y = y;
-  tempRect.w = surface->w;
-  tempRect.h = surface->h;
-  SDL_RenderCopy(renderer, tempTex, NULL, &tempRect);
-  SDL_DestroyTexture(tempTex);
-  SDL_FreeSurface(surface);
-}
 
 void processEvents() {
   SDL_Event event;
@@ -259,6 +177,31 @@ void processInput() {
   }
 }
 
+/////////////////
+//  Rendering  //
+/////////////////
+
+// source: https://iqcode.com/code/other/sdl-render-text - Rubixphys12
+void renderText(SDL_Renderer *renderer, int right, int down, const char *text,
+                TTF_Font *font) {
+  SDL_Color textColor = {255, 255, 255, 0};
+  SDL_Color textBackground = {0, 0, 0, 255};
+  SDL_Surface *surface =
+      TTF_RenderText_Shaded(font, text, textColor, textBackground);
+  // SDL_SetSurfaceBlendMode(surface,SDL_BLENDMODE_ADD);
+  if (!surface)
+    return;
+  SDL_Texture *tempTex = SDL_CreateTextureFromSurface(renderer, surface);
+  SDL_Rect tempRect;
+  tempRect.x = right;
+  tempRect.y = down;
+  tempRect.w = surface->w;
+  tempRect.h = surface->h;
+  SDL_RenderCopy(renderer, tempTex, NULL, &tempRect);
+  SDL_DestroyTexture(tempTex);
+  SDL_FreeSurface(surface);
+}
+
 void renderIntroScreen() {
   for (const auto &ig : game.data.introGraphics) {
     SDL_Rect pos;
@@ -317,7 +260,6 @@ void drawRectangle(position pos, const graphic &g) {
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
 }
 
-// FIXME: should be graphicPositioned and not logo specific
 void drawGraphicLogoPositioned(const logo &g) {
   SDL_Rect to;
   to.h = g.dim.height;
@@ -437,42 +379,51 @@ void staticScene() // redraw every frame
   }
 }
 
-bool isOnLadder(const position &pos) {
-  const auto &ladders =
-      game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
-  for (const auto &l : ladders) {
-    if (pos.right > l.pos.right &&
-        pos.right <
-            l.pos.right +
-                l.dim.width && // FIXME: check again what is x and what is y
-        pos.down > l.pos.down &&
-        pos.down < l.pos.down + l.dim.height)
-      return true;
-  }
-  return false;
+void clearRenderTargets() {
+  color c(0, 0, 0, 128);
+  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+  SDL_RenderClear(renderer);
+  SDL_SetRenderTarget(renderer, laddersTex);
+  SDL_RenderClear(renderer);
+  SDL_SetRenderTarget(renderer, dynamicTex);
+  SDL_RenderClear(renderer);
+  SDL_SetRenderTarget(renderer, surfaceTex);
+  SDL_RenderClear(renderer);
+#if defined(DEBUG_DRAW)
+  SDL_SetRenderTarget(renderer, debugTex);
+  SDL_RenderClear(renderer);
+#endif
 }
 
-bool isAldoOnLadder() {
-  position bottomCenterAldo = game.aldo.pos + game.aldo.bottomCenter;
-  return isOnLadder(bottomCenterAldo);
+void drawBackground(color c) {
+  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+  SDL_RenderDrawRect(renderer, &windowRect);
 }
 
-bool isAldoOnLadderUpCheck() {
-  game.aldo.pos.down -= 2;
-  bool bIsOnLadder = isAldoOnLadder();
-  game.aldo.pos.down += 2;
-  if (bIsOnLadder)
-    fprintf(stdout, "Ladder up\n");
-  return bIsOnLadder;
+void drawOverlayText() {
+  game.timeString = std::to_string(game.gameTime);
+  game.scoreString = game.timeString + std::string(" ");
+  if (game.score < 10)
+    game.scoreString += std::string("  ");
+  else if (game.score < 100)
+    game.scoreString += std::string(" ");
+  game.scoreString += std::to_string(game.score);
+  renderText(renderer, 1, 1, game.scoreString.c_str(), font);
+
+  size_t yPos = 100;
+  for (size_t i = 0; i < game.lifesLeft; ++i)
+    drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
 }
 
-bool isAldoOnLadderDownCheck() {
-  game.aldo.pos.down += 2;
-  bool bIsOnLadder = isAldoOnLadder();
-  game.aldo.pos.down -= 2;
-  if (bIsOnLadder)
-    fprintf(stdout, "Ladder down\n");
-  return bIsOnLadder;
+void composeAndRender() {
+  SDL_SetRenderTarget(renderer, nullptr);
+  SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
+  SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
+  SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
+#if defined(DEBUG_DRAW)
+  SDL_RenderCopy(renderer, debugTex, nullptr, &windowRect);
+#endif
+  SDL_RenderPresent(renderer);
 }
 
 // read from surface, ladder and vanishing platform texture and return those
@@ -506,23 +457,6 @@ readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
   return result;
 }
 
-bool isOutsideSink(const barrelSink &s, const barrel &b) {
-  // negated intersection test, according to
-  // https://helloacm.com/rectangle-intersection-test/ and
-  // https://stackoverflow.com/questions/2752349/fast-rectangle-to-rectangle-intersection
-  position barrelTopLeft = b.pos;
-  position barrelBottomRight =
-      barrelTopLeft + position(b.dim.width, b.dim.height);
-  position sinkTopLeft = s.pos;
-  position sinkBottomRight = sinkTopLeft + position(s.dim.width, s.dim.height);
-  if (!(barrelTopLeft.right > sinkBottomRight.right ||
-        barrelTopLeft.down > sinkBottomRight.down ||
-        barrelBottomRight.right < sinkTopLeft.right ||
-        barrelBottomRight.down < sinkTopLeft.down))
-    return false;
-  return true;
-}
-
 void vanishLine() {
   color c;
   SDL_Texture *currRt = SDL_GetRenderTarget(renderer);
@@ -536,6 +470,89 @@ void vanishLine() {
   SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
   SDL_SetRenderTarget(renderer, currRt);
 }
+
+///////////////////
+// Ladder checks //
+///////////////////
+
+bool isOnLadder(const position &pos) {
+  const auto &ladders =
+      game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
+  for (const auto &l : ladders) {
+    if (pos.right > l.pos.right &&
+        pos.right <
+            l.pos.right +
+                l.dim.width && // FIXME: check again what is x and what is y
+        pos.down > l.pos.down &&
+        pos.down < l.pos.down + l.dim.height)
+      return true;
+  }
+  return false;
+}
+
+bool isAldoOnLadder() {
+  return isOnLadder(game.aldo.pos + game.aldo.bottomCenter);
+}
+
+bool isAldoOnLadderUpCheck() {
+  game.aldo.pos.down -= 2;
+  bool bIsOnLadder = isAldoOnLadder();
+  game.aldo.pos.down += 2;
+  if (bIsOnLadder)
+    fprintf(stdout, "Ladder up\n");
+  return bIsOnLadder;
+}
+
+bool isAldoOnLadderDownCheck() {
+  game.aldo.pos.down += 2;
+  bool bIsOnLadder = isAldoOnLadder();
+  game.aldo.pos.down -= 2;
+  if (bIsOnLadder)
+    fprintf(stdout, "Ladder down\n");
+  return bIsOnLadder;
+}
+
+/////////////////
+//  Movement   //
+/////////////////
+
+#define JUMP_RIGHT MS_JUMP | MS_MOVE_RIGHT
+#define JUMP_LEFT MS_JUMP | MS_MOVE_LEFT
+#define MOVE_LEFT MS_MOVE_LEFT | MS_WALK
+#define MOVE_RIGHT MS_MOVE_RIGHT | MS_WALK
+#define MOVE_DOWN MS_LADDER_ACTION | MS_LADDER_DOWN
+#define MOVE_UP MS_LADDER_ACTION | MS_LADDER_UP
+#define MOVE_SIDEWAYS (MS_MOVE_RIGHT | MS_MOVE_LEFT)
+
+#define APPLY_UP()                                                             \
+  game.aldo.state = MOVE_UP;                                                   \
+  game.aldo.pos.down -= 2
+
+#define APPLY_DOWN()                                                           \
+  game.aldo.state = MOVE_DOWN;                                                 \
+  game.aldo.pos.down += 2
+
+#define APPLY_LEFT()                                                           \
+  game.aldo.state = MOVE_LEFT;                                                 \
+  game.aldo.pos.right -= 2
+
+#define APPLY_RIGHT()                                                          \
+  game.aldo.state = MOVE_RIGHT;                                                \
+  game.aldo.pos.right += 2
+
+#define APPLY_JUMP_LEFT()                                                      \
+  game.aldo.state = JUMP_LEFT;                                                 \
+  game.aldo.pos.right -= 2
+
+#define APPLY_JUMP_RIGHT()                                                     \
+  game.aldo.state = JUMP_RIGHT;                                                \
+  game.aldo.pos.right += 2
+
+#define SLIDE_LEFT() game.aldo.pos.right -= 2
+
+#define SLIDE_RIGHT() game.aldo.pos.right += 2
+
+#define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
 void movementSolidGround() {
   struct aldo &aldo = game.aldo;
@@ -653,6 +670,10 @@ void movementLadder() {
   game.aldo.state = MS_WALK;
 }
 
+/////////////////
+// Collisions  //
+/////////////////
+
 bool collisionWithBarrels() {
   const position &apos = game.aldo.pos;
   for (const auto &b : game.barrels) {
@@ -710,6 +731,47 @@ bool collisionWithFire() {
   return false;
 }
 
+void collisionChecks() {
+  collisionCheckGems();
+  if (collisionCheckChest()) {
+    game.bRoundEnd = true;
+    game.currentLevel++;
+    game.score += game.gameTime;
+  }
+  if (game.input.keyEscape) {
+    game.bWaitForUserAcceptOnExit = false;
+    game.bRoundEnd = true;
+    game.bGameOver = true;
+  }
+  if (collisionWithBarrels() || collisionWithFire()) {
+    game.bRoundEnd = true;
+    game.lifesLeft--;
+  }
+}
+
+/////////////////
+//   Barrels   //
+/////////////////
+
+#define BARREL_LEFT() b.pos.right -= 2
+
+#define BARREL_RIGHT() b.pos.right += 2
+
+#define BARREL_FALL() b.pos.down += 2
+
+#define BARREL_FALL_REVERT() b.pos.down -= 2
+
+// rand() - original does a dos system time api call
+#define BARREL_ROLL_DIR()                                                      \
+  if (odd(rand()))                                                             \
+    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_ROLLING);                       \
+  else                                                                         \
+    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_ROLLING)
+
+#define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
+
+#define BS_FALLING_FIRE (BS_FALLING | BS_NON_SOLID)
+
 void spawnBarrel() {
   if (game.barrels.size() < MAX_NUMBER_OF_BARRELS) {
     time_t currTime = time(nullptr);
@@ -732,33 +794,6 @@ void spawnBarrel() {
     game.spawnMode = SM_GROUP_DONE;
 }
 
-graphic animRun() {
-  const auto &anims = game.data.aldoAnims;
-  if (!isMovingRight()) // movement left
-  {
-    uint16_t x = game.aldo.pos.right & 0x1F;
-    return anims.runLeft[x % anims.runLeft.size()];
-  } else // movement right
-  {
-    uint16_t x = game.aldo.pos.right & 0x1F;
-    return anims.runRight[x % anims.runRight.size()];
-  }
-}
-
-graphic animJump() {
-  const auto &anims = game.data.aldoAnims;
-  if (isMovingRight())
-    return anims.jumpRight;
-  return anims.jumpLeft;
-}
-
-graphic animFall() { return game.data.aldoAnims.fall; }
-
-graphic animLadder() {
-  return game.data.aldoAnims
-      .ladder[(game.aldo.pos.down & 0x0F) % game.data.aldoAnims.ladder.size()];
-}
-
 graphic animBarrelAtlas(const barrel &b) {
   const auto &anims = game.data.barrelAnims;
   if (b.state & BS_ANIM_TURN)
@@ -779,30 +814,31 @@ void animBarrels() {
     pos.x = ba.pos.right;
     pos.y = ba.pos.down;
     SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
-    if (game.debug) {
-      uint8_t r, g, b, a;
-      SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-      SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
-      SDL_RenderDrawRect(renderer, &pos);
-      SDL_SetRenderDrawColor(renderer, r, g, b, a);
-    }
+#if defined(DEBUG_DRAW)
+    uint8_t r, g, b, a;
+    SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+    SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+    SDL_RenderDrawRect(renderer, &pos);
+    SDL_SetRenderDrawColor(renderer, r, g, b, a);
+#endif
   }
 }
 
-void animAldo(const graphic &anim) {
-  SDL_Rect pos;
-  pos.h = anim.dim.width;
-  pos.w = anim.dim.height;
-  pos.x = game.aldo.pos.right;
-  pos.y = game.aldo.pos.down;
-  if (game.debug) {
-    uint8_t r, g, b, a;
-    SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-    SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-    SDL_RenderDrawRect(renderer, &pos);
-    SDL_SetRenderDrawColor(renderer, r, g, b, a);
-  }
-  SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
+bool isOutsideSink(const barrelSink &s, const barrel &b) {
+  // negated intersection test, according to
+  // https://helloacm.com/rectangle-intersection-test/ and
+  // https://stackoverflow.com/questions/2752349/fast-rectangle-to-rectangle-intersection
+  position barrelTopLeft = b.pos;
+  position barrelBottomRight =
+      barrelTopLeft + position(b.dim.width, b.dim.height);
+  position sinkTopLeft = s.pos;
+  position sinkBottomRight = sinkTopLeft + position(s.dim.width, s.dim.height);
+  if (!(barrelTopLeft.right > sinkBottomRight.right ||
+        barrelTopLeft.down > sinkBottomRight.down ||
+        barrelBottomRight.right < sinkTopLeft.right ||
+        barrelBottomRight.down < sinkTopLeft.down))
+    return false;
+  return true;
 }
 
 bool isAtRightEnd(const barrel &b) {
@@ -887,6 +923,63 @@ void updateBarrels() {
   }
 }
 
+/////////////////
+// Animations  //
+/////////////////
+
+graphic animRun() {
+  const auto &anims = game.data.aldoAnims;
+  if (!isMovingRight()) // movement left
+  {
+    uint16_t x = game.aldo.pos.right & 0x1F;
+    return anims.runLeft[x % anims.runLeft.size()];
+  } else // movement right
+  {
+    uint16_t x = game.aldo.pos.right & 0x1F;
+    return anims.runRight[x % anims.runRight.size()];
+  }
+}
+
+graphic animJump() {
+  const auto &anims = game.data.aldoAnims;
+  if (isMovingRight())
+    return anims.jumpRight;
+  return anims.jumpLeft;
+}
+
+graphic animFall() { return game.data.aldoAnims.fall; }
+
+graphic animLadder() {
+  return game.data.aldoAnims
+      .ladder[(game.aldo.pos.down & 0x0F) % game.data.aldoAnims.ladder.size()];
+}
+
+void animAldo(const graphic &anim) {
+  SDL_Rect pos;
+  pos.h = anim.dim.width;
+  pos.w = anim.dim.height;
+  pos.x = game.aldo.pos.right;
+  pos.y = game.aldo.pos.down;
+#if defined(DEBUG_DRAW)
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
+  SDL_RenderDrawRect(renderer, &pos);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
+#endif
+  SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
+}
+
+void drawAnims(const graphic &aldoAnim) {
+  SDL_SetRenderTarget(renderer, dynamicTex);
+  animAldo(aldoAnim);
+  animBarrels();
+}
+
+/////////////////
+// Game logic  //
+/////////////////
+
 void countDown() {
   // skip the sync wait from original
   time_t timeSinceEpoch = time(nullptr);
@@ -955,30 +1048,6 @@ graphic moveAldo() {
   return aldoAnim;
 }
 
-void drawAnims(const graphic &aldoAnim) {
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  animAldo(aldoAnim);
-  animBarrels();
-}
-
-void collisionChecks() {
-  collisionCheckGems();
-  if (collisionCheckChest()) {
-    game.bRoundEnd = true;
-    game.currentLevel++;
-    game.score += game.gameTime;
-  }
-  if (game.input.keyEscape) {
-    game.bWaitForUserAcceptOnExit = false;
-    game.bRoundEnd = true;
-    game.bGameOver = true;
-  }
-  if (collisionWithBarrels() || collisionWithFire()) {
-    game.bRoundEnd = true;
-    game.lifesLeft--;
-  }
-}
-
 void gameLoop() {
   game.tickTock = true; //! game.tickTock; // original does this to load balance
   // if (game.tickTock)    // barrel movement in half the loops
@@ -1005,6 +1074,10 @@ void checkGameRulesAndExitOrRestart() {
     game.state = GS_GAMEOVER;
   }
 }
+
+/////////////////////
+// Init / shutdown //
+/////////////////////
 
 int initSDL() {
   // Initialisation
@@ -1088,8 +1161,6 @@ int initSDL() {
   windowRect.h = height_;
   windowRect.w = width_;
 
-  pRect.h = 1;
-  pRect.w = 1;
   // insane stuff
   srand(666);
   if (fullscreen)
@@ -1112,53 +1183,6 @@ void sdlShutdown() {
   IMG_Quit();
   TTF_Quit();
   SDL_Quit();
-}
-
-void clearRenderTargets() {
-  color c(0, 0, 0, 128);
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-  SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, dynamicTex);
-  SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  SDL_RenderClear(renderer);
-#if defined(DEBUG_DRAW)
-  SDL_SetRenderTarget(renderer, debugTex);
-  SDL_RenderClear(renderer);
-#endif
-}
-
-void composeAndRender() {
-  SDL_SetRenderTarget(renderer, nullptr);
-  SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
-  SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
-  SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
-#if defined(DEBUG_DRAW)
-  SDL_RenderCopy(renderer, debugTex, nullptr, &windowRect);
-#endif
-  SDL_RenderPresent(renderer);
-}
-
-void drawBackground(color c) {
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-  SDL_RenderDrawRect(renderer, &windowRect);
-}
-
-void drawOverlayText() {
-  game.timeString = std::to_string(game.gameTime);
-  game.scoreString = game.timeString + std::string(" ");
-  if (game.score < 10)
-    game.scoreString += std::string("  ");
-  else if (game.score < 100)
-    game.scoreString += std::string(" ");
-  game.scoreString += std::to_string(game.score);
-  renderText(renderer, 1, 1, game.scoreString.c_str(), font);
-
-  size_t yPos = 100;
-  for (size_t i = 0; i < game.lifesLeft; ++i)
-    drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
 }
 
 int main(int argc, char **argv) {

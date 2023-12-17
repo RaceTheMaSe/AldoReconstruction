@@ -107,22 +107,11 @@ enum barrelMoveStateMask : uint8_t {
   BS_ROLLING = 0x01,
   BS_FALLING = 0x02,
   BS_LADDER_START = 0x04,
-  BS_UNKNOWN2 = 0x08, // maybe unused - above are states, below are flags
-  BS_ANIM_TURN = 0x10,
+  BS_UNKNOWN2 = 0x08,  // maybe unused - above are states, below are flags
+  BS_ANIM_TURN = 0x10, // anim "clear"
   BS_NON_SOLID = 0x20, // fire ... or solid geom???
   BS_DIR_LEFT = 0x40,
   BS_DIR_RIGHT = 0x80
-};
-
-struct barrelMoveState {
-  bool isSolidGround : 1;
-  bool isFallingMaybe : 1;
-  bool unkown0 : 1;
-  bool unkown1 : 1;
-  bool solid2 : 1;
-  bool unkown3 : 1;
-  bool dir2 : 1;
-  bool isRightOrLeft : 1;
 };
 
 struct inputState {
@@ -150,20 +139,7 @@ struct barrel {
   uint8_t state = BS_FALLING;
 };
 
-struct moveState {
-  bool isLeft : 1;
-  bool isLadder : 1;
-  bool isSolidGround : 1;
-  bool isJump : 1;
-  // the following states are used in further movement processing, the above are
-  // in the input routines
-  bool isLadder2 : 1;
-  bool isFalling : 1;
-  bool isLadderDown : 1;
-  bool isMovingRight : 1;
-};
-
-enum moveStateMask : uint8_t {
+enum moveState : uint8_t {
   MS_NONE = 0x0,
   MS_MOVE_LEFT = 0x1,
   MS_LADDER_UP = 0x2,
@@ -282,11 +258,9 @@ struct levelData {
   std::vector<fire> fires;
   std::vector<line> lines;
   position aldoStartPos;
-  std::string
-      name;      // will be filled manually as its only visible in the graphics
-  long introFct; // ptr into binary - aldo2 has levels with multiple variants to
-                 // choose from
-  palette colors; // aldo2 only
+  std::string name; // filled manually - only visible in graphics
+  long introFct;    // ptr into binary - aldo2 has levels with multiple variants
+  palette colors;   // aldo2 only
 };
 
 struct textureAtlasAldo {
@@ -358,8 +332,7 @@ struct textureAtlasBarrel {
   size_t originalAddress = 0;
   dimension dim = dimension(4, 13);
   graphic fall;
-  graphic
-      clear; // just for completeness, should not be used with "modern" renderer
+  graphic clear; // unused with this rendering approach
   std::vector<graphic> rotate;
   // implementation specific
   SDL_Renderer *renderer;
@@ -415,10 +388,10 @@ enum gameState {
   GS_NONE,
   GS_INTRO,
   GS_INTROTEXT,
-  GS_INTROTEXT2, // not in Aldo1
+  GS_INTROTEXT2, // Aldo2
   GS_GAME,
-  GS_PAUSED, // not in Aldo1
-  GS_OUTRO,  // not in Aldo1
+  GS_PAUSED, // Aldo2
+  GS_OUTRO,  // Aldo2
   GS_GAMEOVER
 };
 
@@ -431,7 +404,7 @@ struct game {
   inputState input;
   uint8_t numOfActiveBarrels = MAX_NUMBER_OF_BARRELS;
   uint8_t gameTime =
-      gameTimeStart; // original does it like 0x96  - really 96 seconds, so
+      gameTimeStart; // original 0x96  - really 96 seconds, so
                      // every nibble represents one digit of the time
   gameState state = GS_NONE;
   size_t currentLevel = 0;
@@ -441,19 +414,17 @@ struct game {
   std::string scoreString;
   size_t score = 0;
   int8_t lifesLeft = aldoLifesLeftStart;
-  bool tickTock = false;
   barrelSpawnMode spawnMode = SM_WAITING;
   size_t spawnDelay = 1;
   struct aldo aldo;
   std::vector<barrel> barrels;
-  uint16_t
-      currentTime; // hundreth of a second accuracy in original with dos api
+  uint16_t currentTime; // 1/100 accuracy in original with dos api
   time_t lastTimeCheckSecond;
-  bool bRoundEnd = false;
   size_t cycleCounter = 0;
+  bool tickTock = false;
+  bool bRoundEnd = false;
   bool bWaitForUserAcceptOnExit = false;
   bool bGameOver = false;
-  bool debug = true; // draw sprite boundaries
   struct gameData data;
 };
 
