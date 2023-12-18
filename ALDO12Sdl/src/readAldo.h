@@ -102,11 +102,11 @@ struct line {
   uint16_t width;
 };
 
-enum barrelMoveStateMask : uint8_t {
+enum barrelMoveState : uint8_t {
   BS_NONE = 0,
   BS_ROLLING = 0x01,
   BS_FALLING = 0x02,
-  BS_LADDER_START = 0x04,
+  BS_TAKE_LADDER = 0x04,
   BS_UNKNOWN2 = 0x08,   // maybe unused - above are states, below are flags
   BS_ANIM_CLEAR = 0x10, // anim clear when fall -> rolling
   BS_NON_SOLID = 0x20,  // fire ... or solid geom???
@@ -126,7 +126,7 @@ struct inputState {
 
 enum barrelSpawnMode : uint8_t {
   SM_NONE = 0,
-  SM_WAITING = 1,
+  SM_IDLE = 1,
   SM_SPAWN = 2,
   SM_GROUP_DONE = 8
 };
@@ -414,7 +414,7 @@ struct game {
   std::string scoreString;
   size_t score = 0;
   int8_t lifesLeft = aldoLifesLeftStart;
-  barrelSpawnMode spawnMode = SM_WAITING;
+  barrelSpawnMode spawnMode = SM_IDLE;
   size_t spawnDelay = 1;
   struct aldo aldo;
   std::vector<barrel> barrels;

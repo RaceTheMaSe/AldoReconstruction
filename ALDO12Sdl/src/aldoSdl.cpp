@@ -788,9 +788,9 @@ void spawnBarrel() {
         game.data.levels[game.currentLevel % game.data.levels.size()]
             .barrelSources;
     barrelSource *from = &sources[0];
-    if (sources.size() != 1 && even(game.currentTime)) {
+    if (sources.size() > 1 && even(game.currentTime)) {
       from = &sources[1];
-      if (sources.size() != 2 && even(game.cycleCounter))
+      if (sources.size() > 2 && even(game.cycleCounter))
         from = &sources[2]; // what about more than three in Aldo2?
     }
     game.barrels.emplace_back(barrel(from->pos));
@@ -804,7 +804,7 @@ graphic animBarrelAtlas(const barrel &b) {
     return anims.clear;
   if (b.state & BS_FALLING_FIRE)
     return anims.fall;
-  if (b.state & BS_LADDER_START)
+  if (b.state & BS_TAKE_LADDER)
     return anims.fall;
   return anims.rotate[(b.pos.right / 2) % 8];
 }
@@ -862,7 +862,7 @@ void removeIfFinished(barrel &b, size_t &i) {
       game.barrels.erase(game.barrels.begin() + i);
       if (game.barrels.empty()) {
         // new round of barrel spawns
-        game.spawnMode = SM_WAITING;
+        game.spawnMode = SM_IDLE;
         game.spawnDelay = 100;
       }
       return;
@@ -872,7 +872,7 @@ void removeIfFinished(barrel &b, size_t &i) {
 }
 
 void updateBarrels() {
-  if (game.spawnMode == SM_WAITING) {
+  if (game.spawnMode == SM_IDLE) {
     game.spawnDelay--;
     if (game.spawnDelay == 0)
       game.spawnMode = SM_SPAWN;
@@ -882,8 +882,9 @@ void updateBarrels() {
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
     if (b.state & BS_ROLLING) {
-      if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
-        b.state = BS_LADDER_START;
+      if (isOnLadder(b.pos + position(11, 13)) &&
+          game.currentTime & 0xC /* randomizer */)
+        b.state = BS_TAKE_LADDER;
       else {
         if (!isWalkable(b.pos + position(9, 13)) &&
             !isWalkable(b.pos + position(11, 13)) &&
@@ -914,9 +915,9 @@ void updateBarrels() {
       } else {
         BARREL_ROLL_DIR();
       }
-    } else { // LADDER START
+    } else { // TAKE LADDER
       BARREL_FALL();
-      if (!isOnLadder(b.pos)) {
+      if (!isOnLadder(b.pos + position(9, 11))) {
         BARREL_FALL_REVERT();
         if (readPixel(b.pos + position(11, 11)) != staticGeo)
           b.state = BS_FALLING_FIRE;
