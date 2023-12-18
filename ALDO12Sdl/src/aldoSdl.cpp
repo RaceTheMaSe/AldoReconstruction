@@ -778,7 +778,9 @@ void collisionChecks() {
 void spawnBarrel() {
   if (game.barrels.size() < MAX_NUMBER_OF_BARRELS) {
     time_t currTime = time(nullptr);
-    if (currTime == game.gameTime)
+    bool sameSecond = currTime == game.currentTime;
+    game.currentTime = currTime;
+    if (sameSecond)
       return;
     if (odd(game.cycleCounter))
       return;
@@ -786,13 +788,12 @@ void spawnBarrel() {
         game.data.levels[game.currentLevel % game.data.levels.size()]
             .barrelSources;
     barrelSource *from = &sources[0];
-    if (sources.size() != 1 && even(game.gameTime)) {
+    if (sources.size() != 1 && even(game.currentTime)) {
       from = &sources[1];
       if (sources.size() != 2 && even(game.cycleCounter))
         from = &sources[2]; // what about more than three in Aldo2?
     }
     game.barrels.emplace_back(barrel(from->pos));
-    game.spawnMode = SM_WAITING;
   } else
     game.spawnMode = SM_GROUP_DONE;
 }

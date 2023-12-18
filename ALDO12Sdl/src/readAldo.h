@@ -418,7 +418,7 @@ struct game {
   size_t spawnDelay = 1;
   struct aldo aldo;
   std::vector<barrel> barrels;
-  uint16_t currentTime; // 1/100 accuracy in original with dos api
+  time_t currentTime;
   time_t lastTimeCheckSecond;
   size_t cycleCounter = 0;
   bool tickTock = false;
