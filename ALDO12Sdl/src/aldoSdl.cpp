@@ -767,9 +767,9 @@ void collisionChecks() {
 // rand() - original does a dos system time api call
 #define BARREL_ROLL_DIR()                                                      \
   if (odd(rand()))                                                             \
-    b.state = (BS_DIR_LEFT | BS_ANIM_TURN | BS_ROLLING);                       \
+    b.state = (BS_DIR_LEFT | BS_ANIM_CLEAR | BS_ROLLING);                      \
   else                                                                         \
-    b.state = (BS_DIR_RIGHT | BS_ANIM_TURN | BS_ROLLING)
+    b.state = (BS_DIR_RIGHT | BS_ANIM_CLEAR | BS_ROLLING)
 
 #define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
 
@@ -789,32 +789,33 @@ void spawnBarrel() {
     if (sources.size() != 1 && even(game.gameTime)) {
       from = &sources[1];
       if (sources.size() != 2 && even(game.cycleCounter))
-        from = &sources[2]; // FIXME: what about more than three in other aldo
-                            // versions?
+        from = &sources[2]; // what about more than three in Aldo2?
     }
     game.barrels.emplace_back(barrel(from->pos));
+    game.spawnMode = SM_WAITING;
   } else
     game.spawnMode = SM_GROUP_DONE;
 }
 
 graphic animBarrelAtlas(const barrel &b) {
   const auto &anims = game.data.barrelAnims;
-  if (b.state & BS_ANIM_TURN)
+  if (b.state & BS_ANIM_CLEAR)
     return anims.clear;
   if (b.state & BS_FALLING_FIRE)
     return anims.fall;
   if (b.state & BS_LADDER_START)
     return anims.fall;
-  return anims.rotate[(b.pos.down & 0xF) % anims.rotate.size()];
+  return anims.rotate[(b.pos.right / 2) % 8];
 }
 
 void animBarrels() {
-  for (const auto &ba : game.barrels) {
+  for (auto &ba : game.barrels) {
     graphic anim = animBarrelAtlas(ba);
+    ba.state &= ~BS_ANIM_CLEAR;
     SDL_Rect pos;
     pos.h = anim.dim.height;
     pos.w = anim.dim.width;
-    pos.x = ba.pos.right;
+    pos.x = ba.pos.right & ~0x7;
     pos.y = ba.pos.down;
     SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
 #if defined(DEBUG_DRAW)
@@ -883,8 +884,9 @@ void updateBarrels() {
       if (isOnLadder(b.pos + position(11, 13)) && game.currentTime & 0xC /* */)
         b.state = BS_LADDER_START;
       else {
-        if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
-            !isWalkable(position(13, 13))) {
+        if (!isWalkable(b.pos + position(9, 13)) &&
+            !isWalkable(b.pos + position(11, 13)) &&
+            !isWalkable(b.pos + position(13, 13))) {
           b.state = BS_FALLING;
         } else {
           if ((b.state & BS_DIR_RIGHT) == 0) {
@@ -904,8 +906,9 @@ void updateBarrels() {
         }
       }
     } else if (b.state & BS_FALLING) {
-      if (!isWalkable(position(9, 13)) && !isWalkable(position(11, 13)) &&
-          !isWalkable(position(13, 13))) {
+      if (!isWalkable(b.pos + position(9, 13)) &&
+          !isWalkable(b.pos + position(11, 13)) &&
+          !isWalkable(b.pos + position(13, 13))) {
         BARREL_FALL();
       } else {
         BARREL_ROLL_DIR();
