@@ -144,7 +144,7 @@ enum moveState : uint8_t {
   MS_LADDER_UP = 0x2,
   MS_WALK = 0x4,
   MS_JUMP = 0x8,
-  MS_LADDER_ACTION = 0x10,
+  MS_ON_LADDER = 0x10,
   MS_FALL = 0x20,
   MS_LADDER_DOWN = 0x40,
   MS_MOVE_RIGHT = 0x80
