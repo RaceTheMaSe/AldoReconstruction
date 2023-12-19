@@ -363,7 +363,7 @@ void staticScene() {
     for (size_t i = 0; i < l.numOfStruts; ++i) {
       position a = l.pos + position(0, i * 12);
       drawRectangle(a, game.data.ladder);
-      drawRectangleOutline(a, game.data.ladder);
+      // drawRectangleOutline(a, game.data.ladder);
     }
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &c : lvl.chests)
