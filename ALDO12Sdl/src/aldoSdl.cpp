@@ -99,7 +99,6 @@ uint8_t getRelative(int right, int down) {
 
 uint8_t getFeet(int right, int down) {
   position p = game.aldo.pos + game.aldo.bottomCenter + position(right, down);
-  debugDraw(p);
   return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
                     position(right, down)) &
           staticOrLadder);
@@ -271,13 +270,7 @@ void drawRectangleOutline(position pos, const graphic &gr) {
   to.w = gr.dim.width;
   to.x = pos.right;
   to.y = pos.down;
-#if defined(DEBUG_DRAW)
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
-  SDL_RenderDrawRect(renderer, &to);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
-#endif
+  drawRect(to, color(255, 255, 0, 255));
 }
 
 void drawGraphicLogoPositioned(const logo &g) {
@@ -370,6 +363,7 @@ void staticScene() {
     for (size_t i = 0; i < l.numOfStruts; ++i) {
       position a = l.pos + position(0, i * 12);
       drawRectangle(a, game.data.ladder);
+      drawRectangleOutline(a, game.data.ladder);
     }
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &c : lvl.chests)
@@ -887,13 +881,7 @@ void animBarrels() {
     pos.x = ba.pos.right & ~0x7;
     pos.y = ba.pos.down;
     SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
-#if defined(DEBUG_DRAW)
-    uint8_t r, g, b, a;
-    SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-    SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
-    SDL_RenderDrawRect(renderer, &pos);
-    SDL_SetRenderDrawColor(renderer, r, g, b, a);
-#endif
+    // drawRect(pos, color(0, 255, 0, 255));
   }
 }
 
@@ -998,11 +986,11 @@ void updateBarrels() {
 
 graphic animRun() {
   const auto &anims = game.data.aldoAnims;
-  uint16_t x = game.aldo.pos.right & 0x1F;
+  uint16_t x = game.aldo.pos.right & 0xF;
   if (!isOrientedRight())
-    return anims.runLeft[x % anims.runLeft.size()];
+    return anims.runLeft[x];
   else
-    return anims.runRight[x % anims.runRight.size()];
+    return anims.runRight[x];
 }
 
 graphic animJump() {
@@ -1025,13 +1013,7 @@ void animAldo(const graphic &anim) {
   pos.w = anim.dim.height;
   pos.x = game.aldo.pos.right;
   pos.y = game.aldo.pos.down;
-#if defined(DEBUG_DRAW)
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_SetRenderDrawColor(renderer, 255, 0, 0, 255);
-  SDL_RenderDrawRect(renderer, &pos);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
-#endif
+  drawRect(pos, color(255, 0, 0, 255));
   SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
 }
 

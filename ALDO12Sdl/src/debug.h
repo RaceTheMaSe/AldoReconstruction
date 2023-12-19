@@ -28,3 +28,13 @@ void debugDraw(const position &pos) {
   SDL_SetRenderDrawColor(renderer, r, g, b, a);
 #endif
 }
+
+void drawRect(const SDL_Rect &rect, color color) {
+#if defined(DEBUG_DRAW)
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+  SDL_RenderDrawRect(renderer, &rect);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
+#endif
+}
