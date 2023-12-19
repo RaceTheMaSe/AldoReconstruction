@@ -37,6 +37,8 @@
 // x == left/right/horizontal position
 // y == top/bottom/vertical position
 
+// video mode: EGA 16-color according to
+// http://www.techhelpmanual.com/89-video_memory_layouts.html
 int16_t width_ = 640;
 int16_t height_ = 350;
 int16_t fontSize = 12;
@@ -101,6 +103,7 @@ uint8_t getRelative(int right, int down) {
 
 uint8_t getFeet(int right, int down) {
   position p = game.aldo.pos + game.aldo.bottomCenter + position(right, down);
+  // debugDraw(p);
   return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
                     position(right, down)) &
           staticOrLadder);
@@ -381,20 +384,6 @@ void staticScene() {
   for (const auto &f : lvl.fires)
     for (size_t i = 0; i < f.numOfSegments; ++i)
       drawRectangle(f.pos + position(i * f.dim.width, 0), game.data.fire);
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  color c(0, 255, 0, 255);
-  for (const auto &ln : lvl.lines) {
-    // non vanishing lines
-    if (ln.color == 1) {
-      SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-      for (size_t i = 0; i < ln.width; ++i)
-        SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down);
-      for (size_t i = 0; i < ln.width; ++i)
-        SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down + 1);
-    }
-  }
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
 void clearRenderTargets() {
@@ -432,19 +421,15 @@ void initVanishingRenderTarget() {
   SDL_SetRenderTarget(renderer, lineLayTex);
   SDL_RenderClear(renderer);
   const auto &lvl = game.data.levels[game.currentLevel];
-  color c(255, 0, 255, 255);
   for (const auto &ln : lvl.lines) {
-    // vanishing lines
-    if (ln.color == 3) {
-      SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-      // FIXME: draw is not correct - there is some alignment requirement in the
-      // original draw call, resulting in a noticeable offset if draw is not on
-      // a byte boundary, e.g. a few lines in "Vanishing Alley"
-      for (size_t i = 0; i < ln.width; ++i)
-        SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down);
-      for (size_t i = 0; i < ln.width; ++i)
-        SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down + 1);
-    }
+    color c = ln.color == 3 ? color(255, 0, 255, 255) : color(0, 255, 0, 255);
+    SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+    // FIXME: draw is not correct - there is something wrong with a few lines in
+    // "Vanishing Alley"
+    for (size_t i = 0; i < ln.width; ++i)
+      SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down);
+    for (size_t i = 0; i < ln.width; ++i)
+      SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down + 1);
   }
   SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
@@ -522,6 +507,11 @@ void vanishLine() {
   SDL_RenderDrawPoint(renderer, pos.right, pos.down);
   SDL_RenderDrawPoint(renderer, pos.right, pos.down + 1);
   SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+  // #if defined(DEBUG_DRAW)
+  //   SDL_SetRenderTarget(renderer, debugTex);
+  //   debugDraw(pos);
+  //   debugDraw(pos + position(0, 1));
+  // #endif
   SDL_SetRenderTarget(renderer, currentRenderTarget);
 }
 
@@ -683,7 +673,8 @@ void movementJump() {
     return;
   }
 startFall:
-  game.aldo.state ^= MS_JUMP; // FIXME: XOR ... should mask out MS_JUMP instead?
+  game.aldo.state = game.aldo.state ^
+                    MS_JUMP; // FIXME: XOR ... should mask out MS_JUMP instead?
   game.aldo.state |= MS_FALL;
 }
 
