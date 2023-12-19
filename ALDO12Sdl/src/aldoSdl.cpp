@@ -73,6 +73,7 @@ bool odd(int v) { return v & 0x1; }
 bool even(int v) { return v & 0x2; }
 
 const uint8_t staticGeo = 0x1;
+const uint8_t ladderOrVanishing = 0x2;
 const uint8_t staticOrLadder = 0x3;
 const uint8_t channelStatic = 0x1;
 const uint8_t channelLadder = 0x2;
@@ -436,6 +437,9 @@ void initVanishingRenderTarget() {
     // vanishing lines
     if (ln.color == 3) {
       SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+      // FIXME: draw is not correct - there is some alignment requirement in the
+      // original draw call, resulting in a noticeable offset if draw is not on
+      // a byte boundary, e.g. a few lines in "Vanishing Alley"
       for (size_t i = 0; i < ln.width; ++i)
         SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down);
       for (size_t i = 0; i < ln.width; ++i)
@@ -478,11 +482,11 @@ void composeAndRender() {
 }
 
 // read from surface, ladder and vanishing platform texture and return those
-// encoded in bits 0 (surface,platforms) and 1 (ladder)
+// encoded in bits 0 (surface,platforms) and 1 (ladder) - still not correct
 uint8_t
-readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
+readPixel(position pos) // FIXME: this is essential to get right ... Aldo relies
                         // on reading the color channels that contains
-                        // collidable geometry - so best would be to keep that
+                        // collidable geometry - best would be to keep that
                         // data in system memory and not read from gpu memory to
                         // avoid the data transfer
 {
@@ -600,7 +604,7 @@ bool isAldoOnLadderDownCheck() {
 void movementSolidGround() {
   if (game.input.keySpace == false) {
     uint8_t rp = getFeet(-1, 0);
-    if (rp == staticOrLadder) // potentially vanishing lines
+    if (rp == ladderOrVanishing) // potentially vanishing lines
       vanishLine();
     else if (rp == 0 && getFeet(-3, 0) == 0 && getFeet(1, 0) == 0) {
       game.aldo.state = MS_FALL;
@@ -1180,6 +1184,7 @@ int initSDL() {
   debugTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
 #endif
+  clearVanishingRenderTarget();
   SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);

@@ -26,7 +26,8 @@
 
 // Notes: Aldo3 binary is encrypted or whatever with a virtual machine, so this
 // is not supported. If someone is interested, please try to find how this works
-// and how the code can be extracted - or this a some "loader" / "compressor"?
+// and how the code can be extracted - or is this a some "loader" / "compressor"
+// / "dos extender" / different compiler?
 
 ///////////////////////////
 // level names
@@ -111,7 +112,7 @@ struct fileInfo {
 
 struct fileInfo fileLevels[] = {{0x3D70, "levels.dat"}};
 
-// graphics containing absolute position in the first two words
+// graphics with fixed screen pos
 struct fileInfo graphicsWithPos[] = {
     {0x5496, "allgone.png"},         {0x57a0, "aldohead.png"},
     {0x8da0, "chestintro.png"},      {0xc720, "aldosadvanture1.png"},
