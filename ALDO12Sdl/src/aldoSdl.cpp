@@ -718,13 +718,16 @@ bool collisionCheckGems() {
   auto &gems =
       game.data.levels[game.currentLevel % game.data.levels.size()].gems;
   for (size_t i = 0; i < gems.size();) {
-    const auto &g = gems[i];
-    if ((a.pos.down + a.dim.width / 2 <= g.pos.down + g.dim.width &&
-         a.pos.down + a.dim.width / 2 >= g.pos.down + g.dim.width) &&
-        (a.pos.right + a.dim.height / 2 <= g.pos.right + g.dim.height &&
-         a.pos.right + a.dim.height / 2 >= g.pos.right + g.dim.height)) {
-      gems.erase(gems.begin() + i);
-      return true;
+    auto &g = gems[i];
+    if (!g.collected) {
+      if ((a.pos.right + 16 >= g.pos.right &&
+           a.pos.right + 16 <= g.pos.right + g.dim.width) &&
+          (a.pos.down + 15 >= g.pos.down &&
+           a.pos.down + 15 <= g.pos.down + g.dim.height)) {
+        g.collected = true;
+        game.gameTime = std::min(game.gameTime + 22, 99);
+        return true;
+      }
     }
     ++i;
   }
