@@ -914,14 +914,13 @@ void movementJump(struct game_t *ds) {
     ds->movementStateMask = 0x08; // jump
   }
   ci8 jumpTime = ds->jumpTime;
-  if (jumpTime != 0x1E) // don't use 0x1F as its the maximum
-  {
+  if (jumpTime != 0x1E) {
     ds->jumpTime++;
     ci16 jumpHeight = ds->jumpTrajectory[(jumpTime + 0x01
                                           << 0x01)]; // jump height lookup table
     if (jumpHeight != 0x00) {
       if (jumpHeight <= 0x00) {
-        ci16 resultHeight = -jumpHeight; // jump trajectory down movement
+        ci16 resultHeight = -jumpHeight; // upwards
         do {
           if (readPixel() == 0x01) {
             ds->jumpTime = 0x1F - ds->jumpTime;
@@ -932,7 +931,7 @@ void movementJump(struct game_t *ds) {
       } else if ((ds->movementStateMask & 0x81) ==
                  0x00) // moving right from input and not automated
       {
-        ci16 resultHeight2 = jumpHeight; // jump trajectory up movement
+        ci16 resultHeight2 = jumpHeight; // fall part
         do {
           if ((readPixel() & 0x03) != 0x00)
             goto fallingDown;
