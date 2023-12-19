@@ -94,10 +94,7 @@ bool checkAldoRelativePosStaticAndLadder(int right, int down) {
 
 uint8_t getRelative(int right, int down) {
   position p = game.aldo.pos + position(right, down);
-  debugDraw(p);
-  return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
-                    position(right, down)) &
-          staticOrLadder);
+  return (readPixel(p) & staticOrLadder);
 }
 
 uint8_t getFeet(int right, int down) {
@@ -1089,26 +1086,21 @@ graphic moveAldo() {
     aldoAnim = animLadder();
   }
 
-  // FIXME: this slide triggers on normal walk and jump movement
-  // if (aldo.state & (MS_WALK | MS_JUMP)) // sliding of a ledge
-  // {
-  //   // has right edge?
-  //   if (getRelative(24, 25) == staticGeo || getRelative(25, 25) == staticGeo)
-  //     SLIDE_LEFT();
-  //   else {
-  //     // has left edge ?
-  //     if (getRelative(4, 25) == staticGeo)
-  //       SLIDE_RIGHT();
-  //     else if (getRelative(3, 25) == staticGeo)
-  //       SLIDE_LEFT();
-  //     // else don't slide
-  //   }
-  // }
-  // moved bound check to always be run, as there can be situations, like in
-  // aldo3 when spawned at the border, you can walk off the platform and break
-  // the game by falling through the floor and with a buffer overflow land on
-  // the top platform unable to interact with objects, so basically half-dead
-  // until time is up
+  // sliding of a ledge
+  if (aldo.state & (MS_WALK | MS_JUMP)) {
+    // collision right
+    if (getRelative(24, 25) == staticGeo || getRelative(25, 25) == staticGeo)
+      SLIDE_LEFT();
+    else {
+      // collision left
+      if (getRelative(4, 25) == staticGeo)
+        SLIDE_RIGHT();
+      else if (getRelative(3, 25) == staticGeo)
+        SLIDE_LEFT();
+      // else don't slide
+    }
+  }
+  // moved bound check after slide so its not possible to slide out of frame
   game.aldo.pos.right =
       clamp<int16_t>(game.aldo.pos.right, 0, width_ - game.aldo.dim.width);
   game.aldo.pos.down =
