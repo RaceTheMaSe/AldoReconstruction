@@ -255,7 +255,7 @@ struct levelData {
   std::vector<barrier> barriers;
   std::vector<fire> fires;
   std::vector<line> lines;
-  position aldoStartPos;
+  position startPos;
   std::string name; // filled manually - only visible in graphics
   long introFct;    // ptr into binary - aldo2 has levels with multiple variants
   palette colors;   // aldo2 only
@@ -395,7 +395,7 @@ enum gameState {
 
 static uint8_t gameTimeStart = 96;
 static uint8_t gameTimeDecrease = 3;
-static uint8_t aldoLifesLeftStart = 4;
+static uint8_t aldoLifes = 4;
 static uint8_t MAX_NUMBER_OF_BARRELS = 8;
 
 struct game {
@@ -411,7 +411,7 @@ struct game {
   std::string timeString;
   std::string scoreString;
   size_t score = 0;
-  int8_t lifesLeft = aldoLifesLeftStart;
+  int8_t lifesLeft = aldoLifes;
   barrelSpawnMode spawnMode = SM_IDLE;
   size_t spawnDelay = 1;
   struct aldo aldo;

@@ -34,8 +34,6 @@
 // on the system ressources, but has the advantage that things like vanishing
 // level geometry like the ladders when picking up gems that lay on top of it
 // are redrawn
-// x == left/right/horizontal position
-// y == top/bottom/vertical position
 
 // video mode: EGA 16-color according to
 // http://www.techhelpmanual.com/89-video_memory_layouts.html
@@ -299,6 +297,7 @@ void drawGraphicPositioned(const graphicPositioned &g) {
 void advanceLevel() {
   if (game.currentLevel == game.data.levels.size()) {
     game.levelRound++;
+    game.currentLevel = 0;
     if (game.levelRound ==
         0) // HACK - no color palette handling in this implementation
       SDL_SetRenderDrawColor(renderer, 160, 160, 160, 255);
@@ -324,14 +323,15 @@ void advanceLevel() {
 
   game.previousLevel = game.currentLevel;
   game.bRoundEnd = false;
+  // NOTE: own interpretation from
+  // observation - did not recongized where
+  // this is calculated;
   int16_t gameTimeNext =
       (int16_t)gameTimeStart -
       (int16_t)(gameTimeDecrease *
-                ((game.currentLevel + 1) +
-                 (aldoLifesLeftStart -
-                  game.lifesLeft))); // NOTE: own interpretation from
-                                     // observation - did not recongized where
-                                     // this is calculated;
+                (game.data.levels.size() * game.levelRound +
+                 (game.currentLevel + 1) + (aldoLifes - game.lifesLeft)));
+
   if (gameTimeNext <= 0) {
     game.lifesLeft = 0;
     game.gameTime = 0;
@@ -340,11 +340,10 @@ void advanceLevel() {
   } else
     game.gameTime = gameTimeNext;
 
-  struct levelData &lvl =
-      game.data.levels[game.currentLevel % game.data.levels.size()];
+  struct levelData &lvl = game.data.levels[game.currentLevel];
   for (auto &c : lvl.gems)
     c.type = rand() % 4; // FIXME: rng
-  game.aldo.pos = lvl.aldoStartPos;
+  game.aldo.pos = lvl.startPos;
   game.aldo.state = MS_WALK | MS_MOVE_RIGHT;
   game.aldo.jumpTime = -1;
   game.aldo.airTime = 0;
@@ -354,8 +353,7 @@ void staticScene() {
   if (game.currentLevel != game.previousLevel ||
       game.bRoundEnd) // retrigger gem rng
     advanceLevel();
-  struct levelData &lvl =
-      game.data.levels[game.currentLevel % game.data.levels.size()];
+  struct levelData &lvl = game.data.levels[game.currentLevel];
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
@@ -435,6 +433,7 @@ void initVanishingRenderTarget() {
 }
 
 void drawBackground(color c) {
+  SDL_SetRenderTarget(renderer, surfaceTex);
   SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
   SDL_RenderDrawRect(renderer, &windowRect);
 }
@@ -473,7 +472,8 @@ readPixel(position pos) // FIXME: this is essential to get right ... Aldo relies
                         // on reading the color channels that contains
                         // collidable geometry - best would be to keep that
                         // data in system memory and not read from gpu memory to
-                        // avoid the data transfer
+                        // avoid the data transfer, that is very slow and not
+                        // playable without hardware acceleration
 {
   SDL_Rect where;
   where.x = pos.right;
@@ -520,8 +520,7 @@ void vanishLine() {
 ///////////////////
 
 bool isOnLadder(const position &pos) {
-  const auto &ladders =
-      game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
+  const auto &ladders = game.data.levels[game.currentLevel].ladders;
   for (const auto &l : ladders) {
     if (pos.right >= l.pos.right && pos.right <= l.pos.right + l.dim.width &&
         pos.down >= l.pos.down && pos.down <= l.pos.down + l.dim.height)
@@ -592,7 +591,13 @@ bool isAldoOnLadderDownCheck() {
 #define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
 void movementSolidGround() {
-  if (game.input.keySpace == false) {
+  if (game.input.keySpace) {
+    game.aldo.jumpTime = -1;
+    if (game.input.keyRight)
+      game.aldo.state = JUMP_RIGHT;
+    else // biased to left as this includes no input also
+      game.aldo.state = JUMP_LEFT;
+  } else {
     uint8_t rp = getFeet(-1, 0);
     if (rp == ladderOrVanishing) // potentially vanishing lines
       vanishLine();
@@ -617,13 +622,6 @@ void movementSolidGround() {
     } else if (game.input.keyLeft) {
       APPLY_LEFT();
     }
-  } else // jump input
-  {
-    game.aldo.jumpTime = -1;
-    if (game.input.keyRight)
-      game.aldo.state = JUMP_RIGHT;
-    else // biased to left as this includes no input also
-      game.aldo.state = JUMP_LEFT;
   }
 }
 
@@ -725,8 +723,7 @@ bool collisionWithBarrels() {
 
 bool collisionCheckChest() {
   const struct aldo &a = game.aldo;
-  for (const auto &c :
-       game.data.levels[game.currentLevel % game.data.levels.size()].chests) {
+  for (const auto &c : game.data.levels[game.currentLevel].chests) {
     if (a.pos.right + a.chestOff.width >= c.pos.right &&
         a.pos.right + a.chestOff.width <= c.pos.right + c.dim.width &&
         a.pos.down + a.chestOff.height >= c.pos.down &&
@@ -738,8 +735,7 @@ bool collisionCheckChest() {
 
 bool collisionCheckGems() {
   const struct aldo &a = game.aldo;
-  auto &gems =
-      game.data.levels[game.currentLevel % game.data.levels.size()].gems;
+  auto &gems = game.data.levels[game.currentLevel].gems;
   for (size_t i = 0; i < gems.size();) {
     auto &g = gems[i];
     if (!g.collected) {
@@ -847,8 +843,7 @@ void spawnBarrel() {
     if (odd(game.cycleCounter))
       return;
     std::vector<barrelSource> &sources =
-        game.data.levels[game.currentLevel % game.data.levels.size()]
-            .barrelSources;
+        game.data.levels[game.currentLevel].barrelSources;
     barrelSource *from = &sources[0];
     if (sources.size() > 1 && even(game.currentTime)) {
       from = &sources[1];
@@ -914,8 +909,7 @@ bool isAtTopEnd(const barrel &b) { return b.pos.down > -14; }
 bool isAtEnd(const barrel &b) { return b.pos.down <= -12; }
 
 void removeIfFinished(barrel &b, size_t &i) {
-  const auto &levelIdx = game.currentLevel % game.data.levels.size();
-  const auto &sinks = game.data.levels[levelIdx].barrelSinks;
+  const auto &sinks = game.data.levels[game.currentLevel].barrelSinks;
   for (const auto &s : sinks) {
     if (!isOutsideSink(s, b)) {
       game.barrels.erase(game.barrels.begin() + i);
@@ -1253,9 +1247,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
   if (game.data.version > 1) // aldo2 enforces minimum four barrels
     MAX_NUMBER_OF_BARRELS = std::max(MAX_NUMBER_OF_BARRELS, (uint8_t)4);
   game.state = GS_INTRO;
-  struct levelData &lvl =
-      game.data.levels[game.currentLevel % game.data.levels.size()];
-  game.aldo.pos = lvl.aldoStartPos;
+  game.aldo.pos = game.data.levels[game.currentLevel].startPos;
   game.aldo.state = MS_WALK;
   // game and render loop
   while (isRunning) {

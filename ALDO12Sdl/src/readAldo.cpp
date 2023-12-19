@@ -766,8 +766,8 @@ void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
     lvl.lines.emplace_back(vp);
   }
   // aldo start pos
-  fread(&lvl.aldoStartPos.right, 1, 2, binary);
-  fread(&lvl.aldoStartPos.down, 1, 2, binary);
+  fread(&lvl.startPos.right, 1, 2, binary);
+  fread(&lvl.startPos.down, 1, 2, binary);
 }
 
 void readLevels(FILE *binary, long levelDataOffset, size_t aldoVersion,
