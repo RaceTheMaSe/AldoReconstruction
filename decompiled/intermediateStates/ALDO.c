@@ -546,8 +546,7 @@ Eq_6 game_loop(Eq_6 bx, struct Eq_14 *es, struct game_t *ds) {
   do {
     ds->tickTock = ds->tickTock ^ 0x01;
     if ((ds->tickTock & 0x01) != 0x00) {
-      if ((ds->barrelSpawnMode & 0x01) != 0x00) // odd number of barrels
-      {
+      if ((ds->barrelSpawnMode & 0x01) != 0x00) {
         --ds->barrelSpawnDelay;
         if (ds->barrelSpawnDelay == 0x00)
           ds->barrelSpawnMode = 0x02;

@@ -16,23 +16,6 @@ extern SDL_Texture *lineLayTex;
 extern SDL_Texture *debugTex;
 #endif
 
-// from: https://stackoverflow.com/questions/34255820/save-sdl-texture-to-file
-void save_texture(const char *file_name, SDL_Renderer *renderer,
-                  SDL_Texture *texture) {
-#if defined(DEBUG_DRAW)
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, texture);
-  int width, height;
-  SDL_QueryTexture(texture, NULL, NULL, &width, &height);
-  SDL_Surface *surface = SDL_CreateRGBSurface(0, width, height, 32, 0, 0, 0, 0);
-  SDL_RenderReadPixels(renderer, NULL, surface->format->format, surface->pixels,
-                       surface->pitch);
-  IMG_SavePNG(surface, file_name);
-  SDL_FreeSurface(surface);
-  SDL_SetRenderTarget(renderer, target);
-#endif
-}
-
 void debugDraw(const position &pos) {
 #if defined(DEBUG_DRAW)
   uint8_t r, g, b, a;
