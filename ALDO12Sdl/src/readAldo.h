@@ -106,10 +106,10 @@ enum barrelMoveState : uint8_t {
   BS_NONE = 0,
   BS_ROLLING = 0x01,
   BS_FALLING = 0x02,
-  BS_TAKE_LADDER = 0x04,
-  BS_UNKNOWN2 = 0x08,   // maybe unused - above are states, below are flags
+  BS_LADDER_FALL = 0x04,
+  BS_UNKNOWN = 0x08,    // maybe unused
   BS_ANIM_CLEAR = 0x10, // anim clear when fall -> rolling
-  BS_NON_SOLID = 0x20,  // fire ... or solid geom???
+  BS_FREE_FALL = 0x20,
   BS_DIR_LEFT = 0x40,
   BS_DIR_RIGHT = 0x80
 };

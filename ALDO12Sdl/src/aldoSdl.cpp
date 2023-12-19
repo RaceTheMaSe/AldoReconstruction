@@ -70,6 +70,8 @@ bool even(int v) { return v & 0x2; }
 
 const uint8_t staticGeo = 0x1;
 const uint8_t staticOrLadder = 0x3;
+const uint8_t channelStatic = 0x1;
+const uint8_t channelLadder = 0x2;
 
 bool isWalkable(const position &pos) { return readPixel(pos) & staticOrLadder; }
 
@@ -119,8 +121,8 @@ void processEvents() {
     case SDL_QUIT:
       isRunning = false;
       break;
-    case SDL_KEYDOWN: // only react to alphanumeric keys on introscreen
-    {
+    case SDL_KEYDOWN: {
+      // only react to alphanumeric keys on introscreen
       if (game.state <=
               (game.data.version > 2 ? GS_INTROTEXT2 : GS_INTROTEXT) &&
           event.key.keysym.scancode <= SDL_SCANCODE_PAGEDOWN &&
@@ -263,6 +265,21 @@ void drawRectangle(position pos, const graphic &g) {
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
 }
 
+void drawRectangleOutline(position pos, const graphic &gr) {
+  SDL_Rect to;
+  to.h = gr.dim.height;
+  to.w = gr.dim.width;
+  to.x = pos.right;
+  to.y = pos.down;
+#if defined(DEBUG_DRAW)
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_SetRenderDrawColor(renderer, 0, 255, 0, 255);
+  SDL_RenderDrawRect(renderer, &to);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
+#endif
+}
+
 void drawGraphicLogoPositioned(const logo &g) {
   SDL_Rect to;
   to.h = g.dim.height;
@@ -320,8 +337,7 @@ void advanceLevel() {
   game.aldo.state = MS_WALK;
 }
 
-void staticScene() // redraw every frame
-{
+void staticScene() {
   if (game.currentLevel != game.previousLevel ||
       game.bRoundEnd) // retrigger gem rng
     advanceLevel();
@@ -453,10 +469,10 @@ readPixel(position pos) // FIXME: this is essential to get right ... aldo relies
   SDL_RenderReadPixels(renderer, &where, 0, &pixelVanishing, 1);
   SDL_SetRenderTarget(renderer, currRt);
   uint8_t result = 0;
-  if ((pixelSurface & 0xFFFFFF00) || (pixelVanishing & 0xFFFFFF00))
-    result |= staticGeo;
-  if (pixelLadder /*& 0xFFFFFF00*/)
-    result |= staticOrLadder;
+  if ((pixelSurface & 0x00FFFFFF) || (pixelVanishing & 0x00FFFFFF))
+    result |= channelStatic;
+  if (pixelLadder & 0x00FFFFFF)
+    result |= channelLadder;
   return result;
 }
 
@@ -482,12 +498,8 @@ bool isOnLadder(const position &pos) {
   const auto &ladders =
       game.data.levels[game.currentLevel % game.data.levels.size()].ladders;
   for (const auto &l : ladders) {
-    if (pos.right > l.pos.right &&
-        pos.right <
-            l.pos.right +
-                l.dim.width && // FIXME: check again what is x and what is y
-        pos.down > l.pos.down &&
-        pos.down < l.pos.down + l.dim.height)
+    if (pos.right > l.pos.right && pos.right < l.pos.right + l.dim.width &&
+        pos.down > l.pos.down && pos.down < l.pos.down + l.dim.height)
       return true;
   }
   return false;
@@ -624,7 +636,6 @@ void movementJump() {
         } while (currHeight);
       }
       // else if downwards trajectory AND sideways movement input -
-      // check if hitting something solid (static or ladder) in this loop
       else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
         int16_t numLoops = verticalChange;
         int16_t currHeight = verticalChange;
@@ -765,7 +776,7 @@ void collisionChecks() {
 #define BARREL_FALL_REVERT() b.pos.down -= 2
 
 // rand() - original does a dos system time api call
-#define BARREL_ROLL_DIR()                                                      \
+#define BARREL_DECIDE_DIR()                                                    \
   if (odd(rand()))                                                             \
     b.state = (BS_DIR_LEFT | BS_ANIM_CLEAR | BS_ROLLING);                      \
   else                                                                         \
@@ -773,7 +784,31 @@ void collisionChecks() {
 
 #define BARREL_CHANGE_DIR() b.state ^= (BS_DIR_LEFT | BS_DIR_RIGHT)
 
-#define BS_FALLING_FIRE (BS_FALLING | BS_NON_SOLID)
+#define BS_FREE_FALL (BS_FALLING | BS_FREE_FALL)
+
+#define BARREL_CENTER position(11, 11)
+#define BARREL_BOTTOM_CENTER position(11, 13)
+#define BARREL_BOTTOM_LEFT position(9, 13)
+#define BARREL_BOTTOM_RIGHT position(13, 13)
+
+#define BARREL_NO_SURFACE()                                                    \
+  !isWalkable(b.pos + BARREL_BOTTOM_LEFT) &&                                   \
+      !isWalkable(b.pos + BARREL_BOTTOM_CENTER) &&                             \
+      !isWalkable(b.pos + BARREL_BOTTOM_RIGHT)
+
+#define BARREL_LEFT_OBSTACLE()                                                 \
+  readPixel(b.pos + position(0, 8)) == staticGeo ||                            \
+      readPixel(b.pos + position(-1, 8)) == staticGeo || isAtLeftEnd(b)
+
+#define BARREL_RIGHT_OBSTACLE()                                                \
+  readPixel(b.pos + position(20, 8)) == staticGeo ||                           \
+      readPixel(b.pos + position(21, 8)) == staticGeo || isAtRightEnd(b)
+
+#define BARREL_MOVING_RIGHT() (b.state & BS_DIR_RIGHT) == 0
+
+#define BARREL_ON_LADDER_RAND()                                                \
+  isOnLadder(b.pos + BARREL_BOTTOM_CENTER) &&                                  \
+      game.currentTime & 0xC /* randomizer */ && !isAtTopEnd(b)
 
 void spawnBarrel() {
   if (game.barrels.size() < MAX_NUMBER_OF_BARRELS) {
@@ -802,9 +837,9 @@ graphic animBarrelAtlas(const barrel &b) {
   const auto &anims = game.data.barrelAnims;
   if (b.state & BS_ANIM_CLEAR)
     return anims.clear;
-  if (b.state & BS_FALLING_FIRE)
+  if (b.state & BS_FREE_FALL)
     return anims.fall;
-  if (b.state & BS_TAKE_LADDER)
+  if (b.state & BS_LADDER_FALL)
     return anims.fall;
   return anims.rotate[(b.pos.right / 2) % 8];
 }
@@ -854,6 +889,9 @@ bool isAtLeftEnd(const barrel &b) {
   return b.pos.right < 4; // + b.dim.width < 0;
 }
 
+bool isAtTopEnd(const barrel &b) { return b.pos.down > -14; }
+bool isAtEnd(const barrel &b) { return b.pos.down <= -12; }
+
 void removeIfFinished(barrel &b, size_t &i) {
   const auto &levelIdx = game.currentLevel % game.data.levels.size();
   const auto &sinks = game.data.levels[levelIdx].barrelSinks;
@@ -882,51 +920,41 @@ void updateBarrels() {
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
     if (b.state & BS_ROLLING) {
-      if (isOnLadder(b.pos + position(11, 13)) &&
-          game.currentTime & 0xC /* randomizer */)
-        b.state = BS_TAKE_LADDER;
+      if (BARREL_ON_LADDER_RAND())
+        b.state = BS_LADDER_FALL;
       else {
-        if (!isWalkable(b.pos + position(9, 13)) &&
-            !isWalkable(b.pos + position(11, 13)) &&
-            !isWalkable(b.pos + position(13, 13))) {
+        if (BARREL_NO_SURFACE()) {
           b.state = BS_FALLING;
         } else {
-          if ((b.state & BS_DIR_RIGHT) == 0) {
-            if (readPixel(b.pos + position(0, 8)) == staticGeo ||
-                readPixel(b.pos + position(-1, 8)) == staticGeo ||
-                isAtLeftEnd(b)) {
+          if (BARREL_MOVING_RIGHT()) {
+            if (BARREL_LEFT_OBSTACLE())
               BARREL_CHANGE_DIR();
-            }
             BARREL_LEFT();
           } else {
-            if (readPixel(b.pos + position(14, 8)) == staticGeo ||
-                readPixel(b.pos + position(15, 8)) == staticGeo ||
-                isAtRightEnd(b))
+            if (BARREL_RIGHT_OBSTACLE())
               BARREL_CHANGE_DIR();
             BARREL_RIGHT();
           }
         }
       }
     } else if (b.state & BS_FALLING) {
-      if (!isWalkable(b.pos + position(9, 13)) &&
-          !isWalkable(b.pos + position(11, 13)) &&
-          !isWalkable(b.pos + position(13, 13))) {
+      if (BARREL_NO_SURFACE()) {
         BARREL_FALL();
       } else {
-        BARREL_ROLL_DIR();
+        BARREL_DECIDE_DIR();
       }
     } else { // TAKE LADDER
       BARREL_FALL();
-      if (!isOnLadder(b.pos + position(9, 11))) {
+      bool droppedOutOfScreen = isAtEnd(b);
+      if (!isOnLadder(b.pos + BARREL_CENTER)) {
         BARREL_FALL_REVERT();
-        if (readPixel(b.pos + position(11, 11)) != staticGeo)
-          b.state = BS_FALLING_FIRE;
-        else {
-          BARREL_ROLL_DIR();
+        if (readPixel(b.pos + BARREL_CENTER) & staticGeo) {
+          BARREL_DECIDE_DIR();
+        } else {
+          b.state = BS_FREE_FALL;
         }
       }
     }
-
     removeIfFinished(b, i);
   }
 }
@@ -1248,7 +1276,9 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
         drawBackground(color(160, 160, 160, 255));
       else
         drawBackground(color(0, 0, 0, 255));
-      staticScene();
+      staticScene(); // redraw every frame - original does it only once, thats
+                     // why some static scenary gets removed, e.g. if collecting
+                     // gems
       gameLoop();
       drawOverlayText();
       checkGameRulesAndExitOrRestart();
