@@ -12,6 +12,7 @@
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 
+#include <cassert>
 #include <cstdint>
 #include <cstdio>
 #include <ctime>
@@ -62,7 +63,9 @@ int numOfKeys =
 const Uint8 *keyboardState;
 bool inputActive = true;
 
+// prototypes
 uint8_t readPixel(position pos);
+void clearVanishingRenderTarget();
 
 // helper functions
 bool odd(int v) { return v & 0x1; }
@@ -105,8 +108,8 @@ uint8_t getFeet(int right, int down) {
           staticOrLadder);
 }
 
-inline bool isOrientedLeft() { return game.aldo.state & MS_LOOK_LEFT; }
-inline bool isOrientedRight() { return game.aldo.state & MS_LOOK_RIGHT; }
+inline bool isOrientedLeft() { return game.aldo.state & MS_MOVE_LEFT; }
+inline bool isOrientedRight() { return game.aldo.state & MS_MOVE_RIGHT; }
 
 template <typename T> T clamp(T x, T a, T b) {
   return x < a ? a : x > b ? b : x;
@@ -310,7 +313,23 @@ void advanceLevel() {
       SDL_SetRenderDrawColor(renderer, 160, 160, 160, 255);
     else
       SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    // reset all gems from last round
+    for (auto &l : game.data.levels) {
+      for (auto &g : l.gems)
+        g.collected = false;
+    }
   }
+  // reset gems if round restarted
+  if (game.previousLevel == game.currentLevel) {
+    auto &l = game.data.levels[game.currentLevel];
+    for (auto &g : l.gems)
+      g.collected = false;
+  }
+  game.barrels.clear();
+  clearVanishingRenderTarget();
+  game.spawnMode = SM_IDLE;
+  game.spawnDelay = 1;
+
   game.previousLevel = game.currentLevel;
   game.bRoundEnd = false;
   int16_t gameTimeNext =
@@ -334,7 +353,9 @@ void advanceLevel() {
   for (auto &c : lvl.gems)
     c.type = rand() % 4; // FIXME: rng
   game.aldo.pos = lvl.aldoStartPos;
-  game.aldo.state = MS_WALK;
+  game.aldo.state = MS_WALK | MS_MOVE_RIGHT;
+  game.aldo.jumpTime = -1;
+  game.aldo.airTime = 0;
 }
 
 void staticScene() {
@@ -412,6 +433,13 @@ void clearRenderTargets() {
   SDL_SetRenderTarget(renderer, debugTex);
   SDL_RenderClear(renderer);
 #endif
+}
+
+void clearVanishingRenderTarget() {
+  color c(0, 0, 0, 128);
+  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+  SDL_SetRenderTarget(renderer, lineLayTex);
+  SDL_RenderClear(renderer);
 }
 
 void drawBackground(color c) {
@@ -614,13 +642,17 @@ void movementJump() {
   } else {
     // begin fall after half time
     if (!isAldoOnLadder() &&
-        game.aldo.jumpTime > 15) // FIXME: 15 replaced by 30 so it works
+        game.aldo.jumpTime >
+            15) // FIXME: replace 15 with 30 so fall does not trigger on regular
+                // jump without direction input, but that removed the ability to
+                // jump up on platforms
       goto startFall;
     else
       game.aldo.state = MS_JUMP;
   }
   if (game.aldo.jumpTime != 30) {
     game.aldo.jumpTime++;
+    assert(game.aldo.jumpTime < game.data.jumpTrajectory.size());
     int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange != 0) {
       // negativ == up, positive == down
@@ -704,10 +736,10 @@ bool collisionCheckChest() {
   const struct aldo &a = game.aldo;
   for (const auto &c :
        game.data.levels[game.currentLevel % game.data.levels.size()].chests) {
-    if (a.pos.down + a.chestOff.left >= c.pos.down &&
-        a.pos.down + a.chestOff.left <= c.pos.down + c.dim.width &&
-        a.pos.right + a.chestOff.top > c.pos.right &&
-        a.pos.down + a.chestOff.top <= c.pos.down + c.dim.height)
+    if (a.pos.right + a.chestOff.width >= c.pos.right &&
+        a.pos.right + a.chestOff.width <= c.pos.right + c.dim.width &&
+        a.pos.down + a.chestOff.height >= c.pos.down &&
+        a.pos.down + a.chestOff.height <= c.pos.down + c.dim.height)
       return true;
   }
   return false;
@@ -736,12 +768,13 @@ bool collisionCheckGems() {
 
 bool collisionWithFire() {
   const position &apos = game.aldo.pos;
-  for (const auto &f :
-       game.data.levels[game.currentLevel % game.data.levels.size()].fires) {
-    if ((apos.right + 26 <= f.pos.right + f.dim.width &&
-         apos.right + 26 >= f.pos.right + f.off.right) &&
-        (apos.right + 16 <= f.pos.right + f.dim.height &&
-         apos.right + 16 >= f.pos.right + f.off.right)) {
+  const auto &lvlIndex = game.currentLevel % game.data.levels.size();
+  const auto &lvl = game.data.levels[lvlIndex];
+  for (const auto &f : lvl.fires) {
+    if ((apos.right + 16 >= f.pos.right &&
+         apos.right + 16 <= f.pos.right + (f.dim.width * f.numOfSegments)) &&
+        (apos.down + 26 >= f.pos.down &&
+         apos.down + 26 <= f.pos.down + f.dim.height)) {
       return true;
     }
   }

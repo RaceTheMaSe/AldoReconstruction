@@ -92,8 +92,7 @@ struct barrier {
 struct fire {
   uint8_t numOfSegments;
   position pos;
-  dimension dim = dimension(32, 8);
-  position off; // FIXME: clarify if this is offset or what
+  dimension dim = dimension(32, 8); // per segment
 };
 
 struct line {
@@ -212,13 +211,12 @@ struct graphic {
 };
 
 struct aldo {
-  position pos;
+  position pos = {};
   dimension dim = dimension(20, 8);
-  uint8_t state; // moveState
+  uint8_t state = MS_NONE;
   int8_t jumpTime = 0;
   int16_t airTime = 0;
-  frame chestOff = frame(15, 15, 16, 16);
-  frame barrelOff = frame(27, 4, 14, 24);
+  dimension chestOff = dimension(15, 16);
   position bottomCenter = position(16, 30);
 };
 
