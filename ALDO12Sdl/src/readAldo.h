@@ -141,14 +141,14 @@ struct barrel {
 
 enum moveState : uint8_t {
   MS_NONE = 0x0,
-  MS_MOVE_LEFT = 0x1,
+  MS_LOOK_LEFT = 0x1,
   MS_LADDER_UP = 0x2,
   MS_WALK = 0x4,
   MS_JUMP = 0x8,
   MS_LADDER_ACTION = 0x10,
   MS_FALL = 0x20,
   MS_LADDER_DOWN = 0x40,
-  MS_MOVE_RIGHT = 0x80
+  MS_LOOK_RIGHT = 0x80
 };
 
 struct color {

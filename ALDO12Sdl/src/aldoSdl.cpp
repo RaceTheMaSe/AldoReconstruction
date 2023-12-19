@@ -105,8 +105,8 @@ uint8_t getFeet(int right, int down) {
           staticOrLadder);
 }
 
-inline bool isMovingLeft() { return game.aldo.state & MS_MOVE_LEFT; }
-inline bool isMovingRight() { return game.aldo.state & MS_MOVE_RIGHT; }
+inline bool isOrientedLeft() { return game.aldo.state & MS_LOOK_LEFT; }
+inline bool isOrientedRight() { return game.aldo.state & MS_LOOK_RIGHT; }
 
 template <typename T> T clamp(T x, T a, T b) {
   return x < a ? a : x > b ? b : x;
@@ -531,12 +531,13 @@ bool isAldoOnLadderDownCheck() {
 //  Movement   //
 /////////////////
 
-#define JUMP_RIGHT MS_JUMP | MS_MOVE_RIGHT
-#define JUMP_LEFT MS_JUMP | MS_MOVE_LEFT
 #define MOVE_LEFT MS_MOVE_LEFT | MS_WALK
 #define MOVE_RIGHT MS_MOVE_RIGHT | MS_WALK
 #define MOVE_DOWN MS_LADDER_ACTION | MS_LADDER_DOWN
 #define MOVE_UP MS_LADDER_ACTION | MS_LADDER_UP
+#define JUMP_RIGHT MS_JUMP | MS_MOVE_RIGHT
+#define JUMP_LEFT MS_JUMP | MS_MOVE_LEFT
+
 #define MOVE_SIDEWAYS (MS_MOVE_RIGHT | MS_MOVE_LEFT)
 
 #define APPLY_UP()                                                             \
@@ -570,13 +571,12 @@ bool isAldoOnLadderDownCheck() {
 #define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
 void movementSolidGround() {
-  struct aldo &aldo = game.aldo;
   if (game.input.keySpace == false) {
     uint8_t rp = getFeet(-1, 0);
-    if (rp == staticOrLadder) // has magenta vanishing line underneath
+    if (rp == staticOrLadder) // potentially vanishing lines
       vanishLine();
     else if (rp == 0 && getFeet(-3, 0) == 0 && getFeet(1, 0) == 0) {
-      aldo.state = MS_FALL;
+      game.aldo.state = MS_FALL;
       return;
     }
     if (game.input.keyUp) {
@@ -599,10 +599,10 @@ void movementSolidGround() {
   } else // jump input
   {
     game.aldo.jumpTime = -1;
-    if (game.input.keyRight == false)
-      aldo.state = JUMP_LEFT;
-    else
-      aldo.state = JUMP_RIGHT;
+    if (game.input.keyRight)
+      game.aldo.state = JUMP_RIGHT;
+    else // biased to left
+      game.aldo.state = JUMP_LEFT;
   }
 }
 
@@ -655,7 +655,7 @@ startFall:
   game.aldo.state |= MS_FALL;
 }
 
-void movementInAir() {
+void movementFall() {
   game.aldo.airTime++;
   if (checkFeet(-3, 0) || checkFeet(-1, 0) || checkFeet(1, 0)) {
     // stop fall
@@ -965,29 +965,25 @@ void updateBarrels() {
 
 graphic animRun() {
   const auto &anims = game.data.aldoAnims;
-  if (!isMovingRight()) // movement left
-  {
-    uint16_t x = game.aldo.pos.right & 0x1F;
+  uint16_t x = game.aldo.pos.right & 0x1F;
+  if (!isOrientedRight())
     return anims.runLeft[x % anims.runLeft.size()];
-  } else // movement right
-  {
-    uint16_t x = game.aldo.pos.right & 0x1F;
+  else
     return anims.runRight[x % anims.runRight.size()];
-  }
 }
 
 graphic animJump() {
   const auto &anims = game.data.aldoAnims;
-  if (isMovingRight())
+  if (isOrientedRight())
     return anims.jumpRight;
-  return anims.jumpLeft;
+  else
+    return anims.jumpLeft;
 }
 
 graphic animFall() { return game.data.aldoAnims.fall; }
 
 graphic animLadder() {
-  return game.data.aldoAnims
-      .ladder[(game.aldo.pos.down & 0x0F) % game.data.aldoAnims.ladder.size()];
+  return game.data.aldoAnims.ladder[game.aldo.pos.down & 0x07];
 }
 
 void animAldo(const graphic &anim) {
@@ -1047,7 +1043,7 @@ graphic moveAldo() {
     movementJump();
     aldoAnim = animJump();
   } else if (aldo.state & MS_FALL) {
-    movementInAir();
+    movementFall();
     if (game.aldo.airTime <= 3)
       aldoAnim = animJump();
     else
