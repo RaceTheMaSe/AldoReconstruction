@@ -1175,8 +1175,7 @@ int initSDL() {
     return -4;
   }
 
-  renderer = SDL_CreateRenderer(
-      window, -1, SDL_RENDERER_SOFTWARE /*SDL_RENDERER_ACCELERATED*/);
+  renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED);
   if (renderer == NULL) {
     printf("Unable to create renderer : %s", SDL_GetError());
     return -5;
@@ -1327,7 +1326,10 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     int32_t end = (int32_t)SDL_GetTicks();
     int32_t frameTime = std::max(0, end - start);
     // debug addition:
-    int32_t sleepTime = std::max(0, 1000 * 20 - frameTime);
+    int32_t sleepTime = std::max(
+        0, 25000 - frameTime); // wait time roughly estimated by comparing
+                               // dosbox and this implementations by measuring
+                               // time to first ladder
     if (sleepTime > 0)
 #ifdef DEBUG_SLOWMOTION
       usleep(80000);
