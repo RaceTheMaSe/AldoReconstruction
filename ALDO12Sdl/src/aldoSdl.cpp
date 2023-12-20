@@ -268,12 +268,12 @@ void drawRectangle(position pos, const graphic &g) {
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
 }
 
-void drawRectangleOutline(position pos, const graphic &gr) {
+void drawLadder(const ladder &l) {
   SDL_Rect to;
-  to.h = gr.dim.height;
-  to.w = gr.dim.width;
-  to.x = pos.right;
-  to.y = pos.down;
+  to.h = l.dim.height;
+  to.w = l.dim.width;
+  to.x = l.pos.right;
+  to.y = l.pos.down;
   drawRect(to, color(255, 255, 0, 255));
 }
 
@@ -360,12 +360,13 @@ void staticScene() {
     for (size_t i = 0; i < p.numOfSegments; ++i)
       drawRectangle(p.pos + position(i * 40, 0), game.data.platform);
   SDL_SetRenderTarget(renderer, laddersTex);
-  for (const auto &l : lvl.ladders)
+  for (const auto &l : lvl.ladders) {
     for (size_t i = 0; i < l.numOfStruts; ++i) {
       position a = l.pos + position(0, i * 12);
       drawRectangle(a, game.data.ladder);
-      // drawRectangleOutline(a, game.data.ladder);
     }
+    // drawLadder(l);
+  }
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &c : lvl.chests)
     drawRectangle(c.pos, game.data.chest);
@@ -523,8 +524,9 @@ void vanishLine() {
 bool isOnLadder(const position &pos) {
   const auto &ladders = game.data.levels[game.currentLevel].ladders;
   for (const auto &l : ladders) {
-    if (pos.right >= l.pos.right && pos.right <= l.pos.right + l.dim.width &&
-        pos.down >= l.pos.down && pos.down <= l.pos.down + l.dim.height)
+    if (pos.right >= l.pos.right + l.widthOffsets.x &&
+        pos.right <= l.pos.right + l.widthOffsets.y && pos.down >= l.pos.down &&
+        pos.down <= l.pos.down + l.dim.height)
       return true;
   }
   return false;
@@ -645,7 +647,7 @@ void movementJump() {
     int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange != 0) {
       // negativ == up, positive == down
-      if (verticalChange < 1) {
+      if (verticalChange <= 0) {
         // if hit ceiling, apply jump but start fall part in next loop
         int16_t currHeight = -verticalChange;
         do {
@@ -678,7 +680,7 @@ startFall:
 }
 
 void movementFall() {
-  game.aldo.airTime++;
+  ++game.aldo.airTime;
   if (checkFeet(-3, 0) || checkFeet(-1, 0) || checkFeet(1, 0)) {
     // stop fall
     game.aldo.airTime = 0;
@@ -686,7 +688,7 @@ void movementFall() {
       game.aldo.state = MOVE_RIGHT;
     else // prefer to orient left
       game.aldo.state = MOVE_LEFT;
-  } else // keep falling
+  } else
     game.aldo.pos.down += 2;
 }
 
@@ -696,9 +698,8 @@ void movementLadder() {
       APPLY_UP();
       return;
     }
-    game.aldo.pos.down -= 2;
   } else if (game.input.keyDown) {
-    if (isAldoOnLadder()) {
+    if (isAldoOnLadderDownCheck()) {
       APPLY_DOWN();
       return;
     }

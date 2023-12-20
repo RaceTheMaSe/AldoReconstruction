@@ -661,12 +661,11 @@ void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
   // ladders
   fread(&nElements, 1, 1, binary);
   for (size_t i = 0; i < nElements; ++i) {
-    ladder ld;
+    ladder ld = {};
     fread(&ld.numOfStruts, 1, 1, binary);
     fread(&ld.pos.down, 1, 2, binary);
     fread(&ld.pos.right, 1, 2, binary);
-    ld.dim.height = ld.dim.height * ld.numOfStruts;
-    ld.dim.width += 8;
+    ld.dim.height = ld.dim.height * ld.numOfStruts + 3;
     lvl.ladders.emplace_back(ld);
   }
   // chests
