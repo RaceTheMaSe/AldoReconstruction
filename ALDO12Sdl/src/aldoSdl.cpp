@@ -1191,7 +1191,7 @@ int initSDL() {
   windowRect.w = width_;
 
   // insane stuff
-  srand(666);
+  srand(time(nullptr));
   if (fullscreen)
     SDL_RenderSetScale(renderer, 4.f, 4.f);
   else
