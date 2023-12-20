@@ -18,6 +18,7 @@
 #include <ctime>
 #include <stdbool.h>
 #include <string>
+#include <time.h>
 
 #ifdef _WIN32
 #include "compat.h"
@@ -96,7 +97,7 @@ bool checkAldoRelativePosStaticAndLadder(int right, int down) {
 
 uint8_t getRelative(int right, int down) {
   position p = game.aldo.pos + position(right, down);
-  return (readPixel(p) & staticOrLadder);
+  return readPixel(p) & staticOrLadder;
 }
 
 uint8_t getFeet(int right, int down) {
@@ -590,12 +591,12 @@ bool isAldoOnLadderDownCheck() {
 
 #define STOP_JUMP() game.aldo.jumpTime = 31 - game.aldo.jumpTime
 
-void movementSolidGround() {
+void movementWalk() {
   if (game.input.keySpace) {
     game.aldo.jumpTime = -1;
     if (game.input.keyRight)
       game.aldo.state = JUMP_RIGHT;
-    else // biased to left as this includes no input also
+    else // biased to left as this also includes no input
       game.aldo.state = JUMP_LEFT;
   } else {
     uint8_t rp = getFeet(-1, 0);
@@ -798,9 +799,8 @@ void collisionChecks() {
 
 #define BARREL_FALL_REVERT() b.pos.down -= 2
 
-// rand() - original does a dos system time api call
 #define BARREL_DECIDE_DIR()                                                    \
-  if (odd(rand()))                                                             \
+  if (odd(time(nullptr)))                                                      \
     b.state = (BS_DIR_LEFT | BS_ANIM_CLEAR | BS_ROLLING);                      \
   else                                                                         \
     b.state = (BS_DIR_RIGHT | BS_ANIM_CLEAR | BS_ROLLING)
@@ -876,7 +876,6 @@ void animBarrels() {
     pos.x = ba.pos.right & ~0x7;
     pos.y = ba.pos.down;
     SDL_RenderCopy(renderer, anim.tex, NULL, &pos);
-    // drawRect(pos, color(0, 255, 0, 255));
   }
 }
 
@@ -929,9 +928,8 @@ void updateBarrels() {
     game.spawnDelay--;
     if (game.spawnDelay == 0)
       game.spawnMode = SM_SPAWN;
-  } else if (game.spawnMode == SM_SPAWN) {
+  } else if (game.spawnMode == SM_SPAWN)
     spawnBarrel();
-  }
   for (size_t i = 0; i < game.barrels.size();) {
     auto &b = game.barrels[i];
     if (b.state & BS_ROLLING) {
@@ -980,11 +978,11 @@ void updateBarrels() {
 
 graphic animRun() {
   const auto &anims = game.data.aldoAnims;
-  uint16_t x = game.aldo.pos.right & 0xF;
-  if (!isOrientedRight())
-    return anims.runLeft[x];
-  else
+  uint16_t x = (game.aldo.pos.right / 2) & 0xF;
+  if (isOrientedRight())
     return anims.runRight[x];
+  else
+    return anims.runLeft[x];
 }
 
 graphic animJump() {
@@ -1022,14 +1020,12 @@ void drawAnims(const graphic &aldoAnim) {
 /////////////////
 
 void countDown() {
-  // skip the sync wait from original
   time_t timeSinceEpoch = time(nullptr);
   if (timeSinceEpoch != game.lastTimeCheckSecond) // one second has passed
   {
     game.lastTimeCheckSecond = timeSinceEpoch;
-    size_t time = game.gameTime--;
-    if (time == 1) // time is up
-    {
+    size_t time = --game.gameTime;
+    if (time == 0) {
       game.bRoundEnd = true;
       game.lifesLeft--;
     }
@@ -1038,11 +1034,10 @@ void countDown() {
 }
 
 graphic moveAldo() {
-  // aldo movement
   struct aldo &aldo = game.aldo;
   graphic aldoAnim;
   if (aldo.state & MS_WALK) {
-    movementSolidGround();
+    movementWalk();
     aldoAnim = animRun();
   } else if (aldo.state &
              MS_JUMP) { // FIXME: falling part of jump not obvious
@@ -1088,6 +1083,7 @@ void gameLoop() {
   game.tickTock = true; //! game.tickTock; // original does this to load balance
   // if (game.tickTock)    // barrel movement in half the loops
   updateBarrels();
+  // anim barrels moved after movement
   countDown();
   graphic aldoAnim = moveAldo();
   drawAnims(aldoAnim);
