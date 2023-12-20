@@ -49,7 +49,6 @@ struct ladder {
   uint8_t numOfStruts;
   position pos;
   dimension dim = dimension(24, 12);
-  offset widthOffsets = offset(5, 19);
 };
 
 struct chest {

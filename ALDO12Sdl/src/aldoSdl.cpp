@@ -521,12 +521,14 @@ void vanishLine() {
 // Ladder checks //
 ///////////////////
 
+const uint8_t ladderMargin = 5;
+
 bool isOnLadder(const position &pos) {
   const auto &ladders = game.data.levels[game.currentLevel].ladders;
   for (const auto &l : ladders) {
-    if (pos.right >= l.pos.right + l.widthOffsets.x &&
-        pos.right <= l.pos.right + l.widthOffsets.y && pos.down >= l.pos.down &&
-        pos.down <= l.pos.down + l.dim.height)
+    if (pos.right >= l.pos.right + ladderMargin &&
+        pos.right <= l.pos.right + l.dim.width - ladderMargin &&
+        pos.down >= l.pos.down && pos.down <= l.pos.down + l.dim.height)
       return true;
   }
   return false;
