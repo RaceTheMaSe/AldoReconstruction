@@ -1719,3 +1719,46 @@ void cpu_based_delay() {
   for (cx_10 = 0x7777; cx_10 != 0x00; --cx_10) // 0x7777==30583
     ;
 }
+
+// disassembled with Ghidra and understood with the following sources:
+// https://wiki.osdev.org/I/O_Ports
+// https://wiki.osdev.org/%228042%22_PS/2_Controller
+undefined4 keyboard_interrupt_handler(void) {
+  byte bVar1;
+  undefined2 in_AX;
+  int iVar3;
+  undefined2 in_DX;
+
+  FUN_1d7a_0f37_ps2_send_cmd(0xad); // disable first port PS/2
+  // wait until for ps/2 controller is ready
+  iVar3 = 0;
+  do {
+    bVar1 = in(0x64);
+    iVar3 = iVar3 + -1;
+  } while (iVar3 != 0 && (bVar1 & 2) != 0);
+  // read key press data in
+  byte keyRaw = in(0x60);
+  byte key = keyRaw & 0x7f;
+  if (key == 0x48) // key up
+    key = 4;
+  else if (key == 0x50) // key down
+    key = 8;
+  else if (key == 0x4b) // key left
+    key = 2;
+  else if (key == 0x4d) // key right
+    key = 1;
+  else if (key == 0x39) // key space
+    key = 0x40;
+  else if (key == 1) // key esc
+    key = 0x80;
+  else
+    key = 0;
+  if ((keyRaw & 0x80) == 0) {            // key pressed
+    DAT_1010_002a = DAT_1010_002a | key; // DAT_1010_002a == keyMap
+  } else {                               // key released
+    DAT_1010_002a = DAT_1010_002a & (key ^ 0xff);
+  }
+  out(0x20, 0x20); // 0x20 == interrupt handler, acknowledge interrupt
+  FUN_1d7a_0f37_ps2_send_cmd(0xae); // enable first port PS/2
+  return CONCAT22(in_DX, in_AX);
+}
