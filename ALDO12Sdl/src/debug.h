@@ -9,6 +9,7 @@
 
 #if defined(DEBUG_DRAW)
 extern SDL_Renderer *renderer;
+extern SDL_Texture *composeTex;
 extern SDL_Texture *surfaceTex;
 extern SDL_Texture *laddersTex;
 extern SDL_Texture *dynamicTex;

@@ -303,7 +303,7 @@ void drawBackground() {
   uint8_t r, g, b, a;
   uint8_t bg[4];
   *(uint32_t *)bg = ega6bitTo32bitArgb(colorBackground);
-
+  SDL_SetRenderTarget(renderer, composeTex);
   SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
   SDL_SetRenderDrawColor(renderer, bg[0], bg[1], bg[2], bg[3]);
   SDL_RenderFillRect(renderer, &windowRect);
@@ -370,8 +370,8 @@ void staticScene() {
       game.bRoundEnd) // retrigger gem rng
     advanceLevel();
   struct levelData &lvl = game.data.levels[game.currentLevel];
+  drawBackground();
   SDL_SetRenderTarget(renderer, surfaceTex);
-  // drawBackground();
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
       drawRectangle(p.pos + position(i * 40, 0), game.data.platform);
@@ -411,6 +411,8 @@ void clearRenderTargets() {
   SDL_SetRenderTarget(renderer, dynamicTex);
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, surfaceTex);
+  SDL_RenderClear(renderer);
+  SDL_SetRenderTarget(renderer, composeTex);
   SDL_RenderClear(renderer);
 #if defined(DEBUG_DRAW)
   SDL_SetRenderTarget(renderer, debugTex);
@@ -473,6 +475,7 @@ void drawOverlayText() {
 
 void composeAndRender() {
   SDL_SetRenderTarget(renderer, nullptr);
+  SDL_RenderCopy(renderer, composeTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
@@ -1172,6 +1175,8 @@ int initSDL() {
     return -5;
   }
 
+  composeTex =
+      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   surfaceTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   laddersTex =
@@ -1185,7 +1190,8 @@ int initSDL() {
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
 #endif
   clearVanishingRenderTarget();
-  SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_NONE);
+  SDL_SetTextureBlendMode(composeTex, SDL_BLENDMODE_ADD);
+  SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(lineLayTex, SDL_BLENDMODE_ADD);
@@ -1195,8 +1201,8 @@ int initSDL() {
   SDL_SetTextureColorMod(debugTex, 255, 255, 255);
   SDL_SetTextureAlphaMod(debugTex, 255);
 #endif
-  if (dynamicTex == NULL || surfaceTex == NULL || laddersTex == NULL ||
-      lineLayTex == NULL
+  if (composeTex == NULL || dynamicTex == NULL || surfaceTex == NULL ||
+      laddersTex == NULL || lineLayTex == NULL
 #if defined(DEBUG_DRAW)
       || debugTex == NULL
 #endif
@@ -1218,6 +1224,7 @@ int initSDL() {
 }
 
 void sdlShutdown() {
+  SDL_DestroyTexture(composeTex);
   SDL_DestroyTexture(surfaceTex);
   SDL_DestroyTexture(laddersTex);
   SDL_DestroyTexture(dynamicTex);
