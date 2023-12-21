@@ -577,7 +577,7 @@ SDL_Texture *loadPngTexture(const char *filename, SDL_Renderer *renderer) {
 
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
-                                   int sizeX, int sizeY, int numColorsOverride,
+                                   int sizeX, int sizeY, int vgaDirectDraw,
                                    int aldoVersion, SDL_Renderer *renderer) {
   png_structp png_ptr = NULL;
   png_infop info_ptr = NULL;
@@ -608,13 +608,14 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       }
       fread(&graphic.dim.width, 1, 2, image); // multiple of 8
       fread(&clrs, 1, 1, image);
-    } else { // aldo and barrel anims - different storage format and draw
-             // technique
+    } else { // aldo and barrel anims - direct write to vga memory planes 2
+             // and 3 out of 4, read them both and derive the palette color
+             // index
       // barrels are foreground color so 0x00 as palette
       graphic.dim.height = sizeX;
       graphic.dim.width = sizeY;
       clrs = 2;
-      numColorsOverride = 2;
+      vgaDirectDraw = 2;
     }
 
     // generate RGBA pixel format
@@ -627,17 +628,9 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
 
     // convert image data into rgba rows
     for (int c = 0; c < clrs; ++c) {
-      if (numColorsOverride == 0)
+      if (vgaDirectDraw == 0)
         fread(&palette, 1, 1, image);
-      else {
-        // aldo (skin and red) and barrel colors (black and whatever for barrel
-        // collision check) are predetermined
-        if (numColorsOverride > 1) // aldo
-        {
-          palette = c == 0 ? 0x8 : 0xB;
-        }
-      }
-      int32_t rgb_color = mapPaletteToRgbaColor(palette, hasPositionInfo);
+      uint32_t rgb_color = colorPaletteToRgba(palette);
       for (int l = 0; l < graphic.dim.height; ++l) {
         const auto &row = rows[l];
         for (int p = 0; p < graphic.dim.width / 8;
@@ -648,14 +641,16 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
           fread(&eightPixels, 1, 1, image);
           for (size_t i = 0; i < 8; ++i) {
             const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
+            uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
             if (isColored) {
-              uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
-              if (numColorsOverride >
-                  1) // FIXME: this is wrong as it overflows in alpha channel
-                *asRgba += rgb_color;
-              else
+              if (vgaDirectDraw > 1) {
+                *asRgba |= isColored << (3 - c); // NOTE: c0 == vga plane 2 and
+                // c1 == vga plane 3 (of [0,3])
+              } else
                 *asRgba |= rgb_color;
             }
+            if (c == 1 && vgaDirectDraw > 1)
+              *asRgba = colorPaletteToRgba((uint8_t)*asRgba);
           }
         }
       }
