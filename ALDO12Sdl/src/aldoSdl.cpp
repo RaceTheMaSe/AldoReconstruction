@@ -12,6 +12,7 @@
 #include <SDL2/SDL_ttf.h>
 #include <SDL2/SDL_video.h>
 
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
@@ -38,9 +39,9 @@
 
 // video mode: EGA 16-color according to
 // http://www.techhelpmanual.com/89-video_memory_layouts.html
-int16_t width_ = 640;
-int16_t height_ = 350;
-int16_t fontSize = 12;
+const int16_t width_ = 640;
+const int16_t height_ = 350;
+const int16_t fontSize = 12;
 
 SDL_Window *window = nullptr;
 SDL_Renderer *renderer = nullptr;
@@ -48,6 +49,9 @@ SDL_Texture *surfaceTex = nullptr; // level graphics, gems
 SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
 SDL_Texture *lineLayTex = nullptr; // vanishing lines
+SDL_Texture *composeTex = nullptr; //
+std::array<std::array<uint8_t, height_>, width_> rawImage;
+
 #if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
 #endif
