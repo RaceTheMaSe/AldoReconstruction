@@ -1320,7 +1320,7 @@ void setVideoPalette(char bg, char fg) {
   setVideoColorPaletteRegister(0x1, 0x02); // 0x005000 - dark green
   setVideoColorPaletteRegister(0x2, 0x01); // 0x000050 - dark blue
   setVideoColorPaletteRegister(0x3, 0x3D); // 0xFF50FF - magenta
-  setVideoColorPaletteRegister(0x4, fg);   // 0x00A0A0 - cyan or light gray
+  setVideoColorPaletteRegister(0x4, fg);   // 0x00A0A0 - black or light gray
   setVideoColorPaletteRegister(0x5, fg);   // 0x00A0A0
   setVideoColorPaletteRegister(0x6, fg);   // 0x00A0A0
   setVideoColorPaletteRegister(0x7, fg);   // 0x00A0A0
@@ -1659,7 +1659,7 @@ void drawRectangle(Eq_383 destY, Eq_383 destX, struct Eq_385 game_t::*image,
     } while (linesToDraw);
     colorChannels--;
   } while (colorChannels);
-        graphicsIo_accessPlaneBitmask(0xFF));
+  graphicsIo_accessPlaneBitmask(0xFF);
 }
 
 byte g_someIoMask = 0xE8;                 // 157A:132B
@@ -1680,11 +1680,11 @@ void drawPixel(int16_t ax, int16 dx, int16_t bx, struct Eq_14 *es) {
     --bitplaneNumber;
   } while (bitplaneNumber != 0x00);
   graphicsIo_accessPlaneBitmask(bitplane);
-        graphicsIo_SequencerAddressRegister(0xFF));
-        es->*bp_36 = 0x00;
-        graphicsIo_SequencerAddressRegister(ax);
-        es->*bp_36 = bitplane;
-        graphicsIo_accessPlaneBitmask(0xFF);
+  graphicsIo_SequencerAddressRegister(0xFF);
+  es->*bp_36 = 0x00;
+  graphicsIo_SequencerAddressRegister(ax);
+  es->*bp_36 = bitplane;
+  graphicsIo_accessPlaneBitmask(0xFF);
 }
 
 // 157A:139C: void strcopy(Sequence (ptr32 Eq_942) ds_bx, Register Eq_943 ax)
