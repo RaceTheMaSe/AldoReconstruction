@@ -361,6 +361,92 @@ std::map<uint16_t, struct graphicPositioned>
 std::string lastFilename;
 SDL_Texture *lastTex;
 
+// https://moddingwiki.shikadi.net/wiki/EGA_Palette
+#define COLOR_BLACK 0x00
+#define COLOR_BLUE 0x01
+#define COLOR_GREEN 0x02
+#define COLOR_RED 0x04
+#define COLOR_LIGHT_GRAY 0x7
+#define COLOR_YELLOW_BROWN 0x14
+#define COLOR_MAGENTA 0x61
+
+#define SET_PALETTE_COLOR(index, color) activeColorPalette[index] = color
+
+uint8_t colorBackground = COLOR_LIGHT_GRAY;
+uint8_t colorForeground = COLOR_BLACK;
+
+std::array<uint8_t, 16> activeColorPalette;
+
+void setColorPalette() {
+  SET_PALETTE_COLOR(0, colorBackground);
+  SET_PALETTE_COLOR(1, COLOR_GREEN);
+  SET_PALETTE_COLOR(2, COLOR_BLUE);
+  SET_PALETTE_COLOR(3, COLOR_MAGENTA);
+  SET_PALETTE_COLOR(4, colorForeground);
+  SET_PALETTE_COLOR(5, colorForeground);
+  SET_PALETTE_COLOR(6, colorForeground);
+  SET_PALETTE_COLOR(7, colorForeground);
+  SET_PALETTE_COLOR(8, COLOR_YELLOW_BROWN);
+  SET_PALETTE_COLOR(9, COLOR_YELLOW_BROWN);
+  SET_PALETTE_COLOR(10, COLOR_YELLOW_BROWN);
+  SET_PALETTE_COLOR(11, COLOR_YELLOW_BROWN);
+  SET_PALETTE_COLOR(12, COLOR_RED);
+  SET_PALETTE_COLOR(13, COLOR_RED);
+  SET_PALETTE_COLOR(14, COLOR_RED);
+  SET_PALETTE_COLOR(15, COLOR_RED);
+
+  SET_PALETTE_COLOR(0, 0);
+  SET_PALETTE_COLOR(1, 1);
+  SET_PALETTE_COLOR(2, 2);
+  SET_PALETTE_COLOR(3, 3);
+  SET_PALETTE_COLOR(4, 4);
+  SET_PALETTE_COLOR(5, 5);
+  SET_PALETTE_COLOR(6, 6); // or 20
+  SET_PALETTE_COLOR(7, 7);
+  SET_PALETTE_COLOR(8, 8);
+  SET_PALETTE_COLOR(9, 9);
+  SET_PALETTE_COLOR(10, 10);
+  SET_PALETTE_COLOR(11, 11);
+  SET_PALETTE_COLOR(12, 12);
+  SET_PALETTE_COLOR(13, 13);
+  SET_PALETTE_COLOR(14, 14);
+  SET_PALETTE_COLOR(15, 15);
+}
+
+uint32_t ega6bitTo32bitArgb(uint8_t ega) {
+  // clang-format off
+  /*
+  Default EGA 16-Color Palette
+  Color 	Name 						RGB 			Binary 	Decimal
+  0 			black 					#000000 	000000 	0
+  1 			blue 						#0000AA 	000001 	1
+  2 			green 					#00AA00 	000010 	2
+  3 			cyan 						#00AAAA 	000011 	3
+  4 			red 						#AA0000 	000100 	4
+  5 			magenta 				#AA00AA 	000101 	5
+  6 			yellow / brown 	#AA5500 	010100 	20
+  7 			white / l.gray 	#AAAAAA 	000111 	7
+  8 			dark gray				#555555 	111000 	56
+  9 			bright blue 		#5555FF 	111001 	57
+  10 			bright green 		#55FF55 	111010 	58
+  11 			bright cyan 		#55FFFF 	111011 	59
+  12 			bright red 			#FF5555 	111100 	60
+  13 			bright magenta 	#FF55FF 	111101 	61
+  14 			bright yellow 	#FFFF55 	111110 	62
+  15 			bright white 		#FFFFFF 	111111 	63
+  */
+  // clang-format on
+  uint8_t r = 85 * (((ega >> 1) & 2) | (ega >> 5) & 1);
+  uint8_t g = 85 * ((ega & 2) | (ega >> 4) & 1);
+  uint8_t b = 85 * (((ega << 1) & 2) | (ega >> 3) & 1);
+  uint8_t a = 255;
+  return a << 24 | b << 16 | g << 8 | r << 0;
+}
+
+uint32_t colorPaletteToRgba(uint8_t ega) {
+  return ega6bitTo32bitArgb(activeColorPalette[ega]);
+}
+
 int32_t mapPaletteToRgbaColor(uint8_t paletteIdx,
                               bool hasPositionInfo) // wrong and crappy!
 {
@@ -522,8 +608,9 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       }
       fread(&graphic.dim.width, 1, 2, image); // multiple of 8
       fread(&clrs, 1, 1, image);
-    } else { // aldo and barrel anims
-      // barrels are black, so 0x00 as palette
+    } else { // aldo and barrel anims - different storage format and draw
+             // technique
+      // barrels are foreground color so 0x00 as palette
       graphic.dim.height = sizeX;
       graphic.dim.width = sizeY;
       clrs = 2;
@@ -531,7 +618,8 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
     }
 
     // generate RGBA pixel format
-    graphic.dim.width *= 8; // * 8 for eight pixels per byte and color channel
+    graphic.dim.width *=
+        8; // * 8 for eight pixels per byte and color/palette channel
     const int rowbytes = graphic.dim.width * 4; // * 4 for rgba
     std::vector<std::vector<uint8_t>> rows(graphic.dim.height);
     for (int y = 0; y < graphic.dim.height; ++y)
@@ -551,7 +639,7 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       }
       int32_t rgb_color = mapPaletteToRgbaColor(palette, hasPositionInfo);
       for (int l = 0; l < graphic.dim.height; ++l) {
-        auto &row = rows[l];
+        const auto &row = rows[l];
         for (int p = 0; p < graphic.dim.width / 8;
              ++p) // width * 8 because implicity its 1 bit per pixel for this
                   // color channel
@@ -559,9 +647,9 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
           png_byte eightPixels;
           fread(&eightPixels, 1, 1, image);
           for (size_t i = 0; i < 8; ++i) {
-            bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
+            const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
             if (isColored) {
-              int32_t *asRgba = (int32_t *)&row[p * 8 * 4 + i * 4];
+              uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
               if (numColorsOverride >
                   1) // FIXME: this is wrong as it overflows in alpha channel
                 *asRgba += rgb_color;
@@ -906,6 +994,7 @@ int readAndExtractAldoFiles(const char *filename, struct gameData &target,
   target.renderer = renderer;
   std::string aldoFolder = target.version == 1 ? "aldo1/" : "aldo2/";
   if (target.version == 1) {
+    setColorPalette();
     target.chest = graphic(0x28B0);
     target.barrelSource = graphic(0x299D);
     target.barrelSinks = graphic(0x29D6);
@@ -949,6 +1038,7 @@ int readAndExtractAldoFiles(const char *filename, struct gameData &target,
     readLevels(target.image, fileLevels[0].offset, target.version, renderer,
                target);
   } else if (target.version == 2) {
+    setColorPalette(); // FIXME: this changes with each level / some levels!
     target.chest = graphic(0x29B0);
     target.barrelSource = graphic(0x2A9D);
     target.barrelSinks = graphic(0x2AD6);
