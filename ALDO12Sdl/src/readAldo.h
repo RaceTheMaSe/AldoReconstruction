@@ -172,6 +172,16 @@ struct graphicPositioned readImageBarrels(FILE *image, long fileOffset,
                                           int aldoVersion,
                                           SDL_Renderer *renderer);
 
+struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
+                                       const char *filename,
+                                       bool hasPositionInfo, int sizeX,
+                                       int sizeY, int numColorsOverride,
+                                       int aldoVersion, SDL_Renderer *renderer);
+
+extern uint8_t colorBackground;
+extern uint8_t colorForeground;
+uint32_t ega6bitTo32bitArgb(uint8_t ega);
+
 struct graphicPositioned {
   graphicPositioned(){};
   graphicPositioned(size_t addr) : originalAddress(addr) {}
@@ -215,8 +225,8 @@ struct graphic {
       temp = readImage(binary, originalAddress, filename.c_str(), false,
                        dim.height, dim.width, 0, 1, renderer);
     else if (type == gt_aldo)
-      temp = readImage(binary, originalAddress, filename.c_str(), false,
-                       dim.height, dim.width, 0, 1, renderer);
+      temp = readImageAldo(binary, originalAddress, filename.c_str(), false,
+                           dim.height, dim.width, 0, 1, renderer);
     else if (type == gt_barrel)
       temp = readImageBarrels(binary, originalAddress, filename.c_str(), false,
                               dim.height, dim.width, 0, 1, renderer);

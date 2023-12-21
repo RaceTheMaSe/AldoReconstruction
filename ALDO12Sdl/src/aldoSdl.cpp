@@ -299,6 +299,17 @@ void drawGraphicPositioned(const graphicPositioned &g) {
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
 }
 
+void drawBackground() {
+  uint8_t r, g, b, a;
+  uint8_t bg[4];
+  *(uint32_t *)bg = ega6bitTo32bitArgb(colorBackground);
+
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_SetRenderDrawColor(renderer, bg[0], bg[1], bg[2], bg[3]);
+  SDL_RenderFillRect(renderer, &windowRect);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
+}
+
 void advanceLevel() {
   if (game.currentLevel == game.data.levels.size()) {
     game.levelRound++;
@@ -360,6 +371,7 @@ void staticScene() {
     advanceLevel();
   struct levelData &lvl = game.data.levels[game.currentLevel];
   SDL_SetRenderTarget(renderer, surfaceTex);
+  // drawBackground();
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
       drawRectangle(p.pos + position(i * 40, 0), game.data.platform);
