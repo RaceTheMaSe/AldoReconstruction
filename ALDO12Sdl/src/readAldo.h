@@ -198,9 +198,11 @@ struct graphic {
   }
   void load(FILE *binary, SDL_Renderer *rend) {
     renderer = rend;
+    std::string filename =
+        "tmp" + std::to_string(originalAddress) + std::string(".png");
     struct graphicPositioned temp =
-        readImage(binary, originalAddress, "tmp", false, dim.height, dim.width,
-                  0, 1, renderer);
+        readImage(binary, originalAddress, filename.c_str(), false, dim.height,
+                  dim.width, 0, 1, renderer);
     tex = temp.tex;
     dim = temp.dim;
   }
