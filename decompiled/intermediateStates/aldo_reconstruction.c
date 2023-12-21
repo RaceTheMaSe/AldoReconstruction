@@ -851,7 +851,7 @@ inline png_bytep readGraphic(file *image) {
         fread(&eightPixels, 1, 1, image);
         for (size_t i = 0; i < 8; ++i) {
           bool isColored = (eightPixels >> i & 0x1) != 0;
-          dst[widthin * heightin + i] =
+          dst[widthin * l + p * 8 + i] =
               isColored
                   ? rgb_color
                   : 0x00; // not sure if correct, but with this approach later

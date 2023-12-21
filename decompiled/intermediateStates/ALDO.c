@@ -993,17 +993,17 @@ void movementLadder(struct game_t *ds) {
 // es, Register (ptr16 Eq_4) ds) Called from:
 //      game_loop
 Eq_6 animAldo(Eq_6 bx, struct Eq_14 *es, struct game_t *ds) {
-  __out<byte>(0x03C4, 0x02); // Sequencer Address Register 0x2
-  __out<byte>(0x03C5, 0x08); // Other Sequencer Registers: memory mode
+  __out<byte>(0x03C4, 0x02); // Sequencer Address Register: Map Mask register
+  __out<byte>(0x03C5, 0x08); // set plane 3 in range [0,3]
   do
-    ; // wait for graphics device - retrace probably
+    ; // wait for graphics device status - VRerace
   while ((__in<byte>(0x03DA) & 0x08) != 0x00);
   do
-    ; // wait for graphics device - retrace probably
+    ; // wait for graphics device - VRetrace
   while ((__in<byte>(0x03DA) & 0x08) == 0x00);
   Eq_6 bx_31 = animAldoMovement(bx, es, ds);
-  __out<byte>(0x03C4, 0x02); // Sequencer Address Register 0x2
-  __out<byte>(0x03C5, 0x04); // Other Sequencer Registers: character map select
+  __out<byte>(0x03C4, 0x02); // Sequencer Address Register: Map Mask register
+  __out<byte>(0x03C5, 0x04); // set plane 2 in range [0,3]
   return animAldoMovement(bx_31, es, ds);
 }
 
@@ -1199,6 +1199,10 @@ bool freeOfBarrelCollisions(struct game_t *ds) {
   return cs->bHasBarrelCollision;
 }
 
+// information about VGA registers:
+// http://www.osdever.net/FreeVGA/vga/portidx.htm
+// https://wiki.osdev.org/VGA_Hardware
+
 byte g_freeOfBarrelCollisions = 0x00; // 157A:0AD4
 // 157A:0D7D: void animBarrel(Register (ptr16 Eq_14) es, Register (ptr16 Eq_4)
 // ds) Called from:
@@ -1206,8 +1210,8 @@ byte g_freeOfBarrelCollisions = 0x00; // 157A:0AD4
 //      animBarrels
 void animBarrel(struct Eq_14 *es, struct game_t *ds) {
   struct Eq_1362 game_t::*bx_6 = animBarrelAtlas(ds);
-  __out<byte>(0x03C4, 0x02); // Sequencer Address Register
-  __out<byte>(0x03C5, 0x04); // Other Sequencer Registers: memory mode
+  __out<byte>(0x03C4, 0x02); // Sequencer Address Register: Map Mask register
+  __out<byte>(0x03C5, 0x04); // set plane 2 in range [0,3]
   drawBarrelCore(bx_6, es, ds);
 }
 
@@ -1218,7 +1222,7 @@ void animBarrel(struct Eq_14 *es, struct game_t *ds) {
 struct Eq_1362 game_t::*removeBarrel(struct Eq_1362 game_t::*bx,
                                      struct Eq_14 *es, struct game_t *ds) {
   __out<byte>(0x03C4, 0x02); // Sequencer Address Register
-  __out<byte>(0x03C5, 0x04); // Other Sequencer Registers: memory mode
+  __out<byte>(0x03C5, 0x04); // set plane 2 in range [0,3]
   return drawBarrelCore(bx, es, ds);
 }
 
@@ -1231,9 +1235,9 @@ struct Eq_1362 game_t::*drawBarrelCore(struct Eq_1362 game_t::*bx,
                                        struct Eq_14 *es, struct game_t *ds) {
   int16_t cx_15 = 0x0D;
   Eq_2736 bp_11 = ds->barrelXPos * s 0x50 + (ds->barrelYPos >> 0x03);
-  do // write out 0xd(13) * 4 bytes
+  do // write out all four bit planes per pixel
   {
-    __out<byte>(0x03CE, 0x08);     // Graphics Address Register 0x08
+    __out<byte>(0x03CE, 0x08);     // Graphics Address Register: Bit mask
     __out<byte>(0x03CF, bx[0x0D]); // (ds->*bx).b0034
     es->*bp_11 = (ds->*bx).b0;
     __out<byte>(0x03CE, 0x08);
@@ -1249,8 +1253,8 @@ struct Eq_1362 game_t::*drawBarrelCore(struct Eq_1362 game_t::*bx,
     bp_11 = bp_11 + 80;
     cx_73--;
   } while (cx_73 != 0x01);
-  __out<byte>(0x03CE, 0x08);
-  __out<byte>(0x03CF, 0xFF);
+  __out<byte>(0x03CE, 0x08); // Graphics Address Register: Bit mask
+  __out<byte>(0x03CF, 0xFF); // reset bit mask
   return bx;
 }
 
