@@ -165,6 +165,13 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    int sizeX, int sizeY, int numColorsOverride,
                                    int aldoVersion, SDL_Renderer *renderer);
 
+struct graphicPositioned readImageBarrels(FILE *image, long fileOffset,
+                                          const char *filename,
+                                          bool hasPositionInfo, int sizeX,
+                                          int sizeY, int numColorsOverride,
+                                          int aldoVersion,
+                                          SDL_Renderer *renderer);
+
 struct graphicPositioned {
   graphicPositioned(){};
   graphicPositioned(size_t addr) : originalAddress(addr) {}
@@ -188,10 +195,13 @@ struct graphicPositioned {
   size_t originalAddress = 0;
 };
 
+enum graphicType { gt_regular, gt_aldo, gt_barrel };
+
 struct graphic {
   graphic(){};
-  graphic(size_t addr, dimension d = dimension(0, 0))
-      : originalAddress(addr), dim(d) {}
+  graphic(size_t addr, graphicType graphictype = gt_regular,
+          dimension d = dimension(0, 0))
+      : originalAddress(addr), type(graphictype), dim(d) {}
   ~graphic() {
     // if(renderer && tex)
     //   SDL_DestroyTexture(tex);
@@ -200,14 +210,23 @@ struct graphic {
     renderer = rend;
     std::string filename =
         "tmp" + std::to_string(originalAddress) + std::string(".png");
-    struct graphicPositioned temp =
-        readImage(binary, originalAddress, filename.c_str(), false, dim.height,
-                  dim.width, 0, 1, renderer);
+    struct graphicPositioned temp;
+    if (type == gt_regular)
+      temp = readImage(binary, originalAddress, filename.c_str(), false,
+                       dim.height, dim.width, 0, 1, renderer);
+    else if (type == gt_aldo)
+      temp = readImage(binary, originalAddress, filename.c_str(), false,
+                       dim.height, dim.width, 0, 1, renderer);
+    else if (type == gt_barrel)
+      temp = readImageBarrels(binary, originalAddress, filename.c_str(), false,
+                              dim.height, dim.width, 0, 1, renderer);
+
     tex = temp.tex;
     dim = temp.dim;
   }
   size_t originalAddress = 0;
   dimension dim = dimension(0, 0);
+  graphicType type = gt_regular;
   SDL_Texture *tex = nullptr;
   SDL_Renderer *renderer = nullptr;
 };
@@ -270,21 +289,21 @@ struct textureAtlasAldo {
       : originalAddress(addr), renderer(rend) {
     size_t currAddr = originalAddress;
     for (size_t i = 0; i < numOfRunAnims; ++i) {
-      runRight.emplace_back(graphic(currAddr, dim));
+      runRight.emplace_back(graphic(currAddr, gt_aldo, dim));
       currAddr += 0x100;
     }
     for (size_t i = 0; i < numOfRunAnims; ++i) {
-      runLeft.emplace_back(graphic(currAddr, dim));
+      runLeft.emplace_back(graphic(currAddr, gt_aldo, dim));
       currAddr += 0x100;
     }
-    jumpRight = graphic(currAddr, dim);
+    jumpRight = graphic(currAddr, gt_aldo, dim);
     currAddr += 0x100;
-    jumpLeft = graphic(currAddr, dim);
+    jumpLeft = graphic(currAddr, gt_aldo, dim);
     currAddr = addrFall;
-    fall = graphic(currAddr, dim);
+    fall = graphic(currAddr, gt_aldo, dim);
     currAddr = addrLadder;
     for (size_t i = 0; i < numOfLadderAnims; ++i) {
-      ladder.emplace_back(graphic(currAddr, dim));
+      ladder.emplace_back(graphic(currAddr, gt_aldo, dim));
       currAddr += 0x100;
     }
   }
@@ -317,11 +336,11 @@ struct textureAtlasBarrel {
       : originalAddress(addr), renderer(rend) {
     size_t currAddr = originalAddress;
     for (size_t i = 0; i < num; ++i) {
-      rotate.emplace_back(graphic(currAddr, dim));
+      rotate.emplace_back(graphic(currAddr, gt_barrel, dim));
       currAddr += 0x68;
     }
-    fall = graphic(currAddr, dim);
-    clear = graphic(currAddr, dim);
+    fall = graphic(currAddr, gt_barrel, dim);
+    clear = graphic(currAddr, gt_barrel, dim);
   }
   void load(FILE *binary) {
     for (auto &r : rotate)
@@ -330,7 +349,7 @@ struct textureAtlasBarrel {
     clear.load(binary, renderer);
   }
   size_t originalAddress = 0;
-  dimension dim = dimension(4, 13);
+  dimension dim = dimension(32, 13);
   graphic fall;
   graphic clear; // unused with this rendering approach
   std::vector<graphic> rotate;

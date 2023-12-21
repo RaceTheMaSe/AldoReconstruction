@@ -395,22 +395,22 @@ void setColorPalette() {
   SET_PALETTE_COLOR(14, COLOR_RED);
   SET_PALETTE_COLOR(15, COLOR_RED);
 
-  SET_PALETTE_COLOR(0, 0);
-  SET_PALETTE_COLOR(1, 1);
-  SET_PALETTE_COLOR(2, 2);
-  SET_PALETTE_COLOR(3, 3);
-  SET_PALETTE_COLOR(4, 4);
-  SET_PALETTE_COLOR(5, 5);
-  SET_PALETTE_COLOR(6, 6); // or 20
-  SET_PALETTE_COLOR(7, 7);
-  SET_PALETTE_COLOR(8, 8);
-  SET_PALETTE_COLOR(9, 9);
-  SET_PALETTE_COLOR(10, 10);
-  SET_PALETTE_COLOR(11, 11);
-  SET_PALETTE_COLOR(12, 12);
-  SET_PALETTE_COLOR(13, 13);
-  SET_PALETTE_COLOR(14, 14);
-  SET_PALETTE_COLOR(15, 15);
+  // SET_PALETTE_COLOR(0, 0);
+  // SET_PALETTE_COLOR(1, 1);
+  // SET_PALETTE_COLOR(2, 2);
+  // SET_PALETTE_COLOR(3, 3);
+  // SET_PALETTE_COLOR(4, 4);
+  // SET_PALETTE_COLOR(5, 5);
+  // SET_PALETTE_COLOR(6, 6); // or 20
+  // SET_PALETTE_COLOR(7, 7);
+  // SET_PALETTE_COLOR(8, 8);
+  // SET_PALETTE_COLOR(9, 9);
+  // SET_PALETTE_COLOR(10, 10);
+  // SET_PALETTE_COLOR(11, 11);
+  // SET_PALETTE_COLOR(12, 12);
+  // SET_PALETTE_COLOR(13, 13);
+  // SET_PALETTE_COLOR(14, 14);
+  // SET_PALETTE_COLOR(15, 15);
 }
 
 uint32_t ega6bitTo32bitArgb(uint8_t ega) {
@@ -575,6 +575,112 @@ SDL_Texture *loadPngTexture(const char *filename, SDL_Renderer *renderer) {
   return tex;
 }
 
+struct graphicPositioned
+readImageBarrels(FILE *image, long fileOffset, const char *filename,
+                 bool hasPositionInfo, int sizeX, int sizeY, int vgaDirectDraw,
+                 int aldoVersion, SDL_Renderer *renderer) {
+  // barrel anims - original directly writes to all vga memory planes [0,3],
+  // read them all and derive the palette index
+  png_structp png_ptr = NULL;
+  png_infop info_ptr = NULL;
+  struct graphicPositioned graphic;
+  int clrs = 0, palette = 0;
+  int returnCode = 0;
+  if (image) {
+    fseek(image, fileOffset, SEEK_SET);
+    graphic.dim.height = sizeX;
+    graphic.dim.width = sizeY;
+
+    // generate RGBA pixel format
+    std::vector<std::vector<uint32_t>> rows(graphic.dim.height);
+    for (int y = 0; y < graphic.dim.height; ++y)
+      rows[y] = std::vector<uint32_t>(graphic.dim.width);
+
+    // convert image data into rgba rows
+    for (int l = 0; l < graphic.dim.height; ++l) { // 13 rows
+      auto &row = rows[l];
+      for (int c = 0; c < 4; ++c) {
+        uint8_t eightPixels;
+        uint8_t palette = 0;
+        fread(&eightPixels, 1, 1, image);
+        for (int i = 0; i < 8; ++i) // 8 pixels encoded
+        {
+          if ((eightPixels >> (7 - i)) & 1) // black (palette index 0) or not
+            row[c * 8 + i] = colorPaletteToRgba(palette);
+          else
+            row[c * 8 + i] = 0xFF000000; // transparent
+        }
+      }
+    }
+
+    // Initialize png structures
+    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+    if (png_ptr == NULL) {
+      fprintf(stderr, "Could not allocate write struct\n");
+      returnCode = -1;
+      goto finalise;
+    }
+    info_ptr = png_create_info_struct(png_ptr);
+    if (info_ptr == NULL) {
+      fprintf(stderr, "Could not allocate info struct\n");
+      returnCode = -1;
+      goto finalise;
+    }
+    if (setjmp(png_jmpbuf(png_ptr))) {
+      fprintf(stderr, "Error during png creation\n");
+      returnCode = -1;
+      goto finalise;
+    }
+
+    // Open file for writing (binary mode)
+    FILE *fp = fopen(filename, "wb");
+    if (fp == NULL) {
+      // Creating directory if it may not exist - thanks geeksforgeeks for
+      // code sample
+
+      if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
+#if !defined(_WIN32)
+                ,
+                0777
+#endif
+                ) == -1) {
+        fprintf(stderr, "Could not open file %s for writing\n", filename);
+        returnCode = -1;
+        goto finalise;
+      } else {
+        fp = fopen(filename, "wb");
+      }
+      if (fp == 0) {
+        fprintf(stderr, "Could not open file %s for writing\n", filename);
+        returnCode = -1;
+        goto finalise;
+      }
+    }
+    // Write png
+    png_init_io(png_ptr, fp);
+    png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
+                 PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
+                 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
+    png_write_info(png_ptr, info_ptr);
+    for (const auto &r : rows)
+      png_write_row(png_ptr, (png_bytep)r.data());
+    png_write_end(png_ptr, NULL);
+    if (fp)
+      fclose(fp);
+  }
+finalise:
+  if (info_ptr != NULL)
+    png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
+  if (png_ptr != NULL)
+    png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
+  fprintf(stderr, "%s - %ix%i (%i %s) - (%lx - %lx)\n", filename,
+          graphic.dim.width, graphic.dim.height, clrs,
+          clrs > 1 ? "colors" : "color", fileOffset, ftell(image));
+  graphic.tex = loadPngTexture(filename, renderer);
+  knownGraphicsAddrs.emplace(fileOffset, graphic);
+  return graphic;
+}
+
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
                                    int sizeX, int sizeY, int vgaDirectDraw,
@@ -609,8 +715,7 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       fread(&graphic.dim.width, 1, 2, image); // multiple of 8
       fread(&clrs, 1, 1, image);
     } else { // aldo and barrel anims - direct write to vga memory planes 2
-             // and 3 out of 4, read them both and derive the palette color
-             // index
+             // and 3 out of [0,3] for aldo and plane 3 only for barrels
       // barrels are foreground color so 0x00 as palette
       graphic.dim.height = sizeX;
       graphic.dim.width = sizeY;
@@ -643,13 +748,13 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
             const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
             uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
             if (isColored) {
-              if (vgaDirectDraw > 1) {
+              if (vgaDirectDraw >= 1) {
                 *asRgba |= isColored << (3 - c); // NOTE: c0 == vga plane 2 and
                 // c1 == vga plane 3 (of [0,3])
               } else
                 *asRgba |= rgb_color;
             }
-            if (c == 1 && vgaDirectDraw > 1)
+            if (c == 1 && vgaDirectDraw >= 1)
               *asRgba = colorPaletteToRgba((uint8_t)*asRgba);
           }
         }
@@ -678,8 +783,8 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
     // Open file for writing (binary mode)
     FILE *fp = fopen(filename, "wb");
     if (fp == NULL) {
-      // Creating directory if it may not exist - thanks geeksforgeeks for code
-      // sample
+      // Creating directory if it may not exist - thanks geeksforgeeks for
+      // code sample
 
       if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
 #if !defined(_WIN32)
@@ -874,8 +979,8 @@ void readLevels(FILE *binary, long levelDataOffset, size_t aldoVersion,
     // redirection at 0x3B27 -> 0x3EC3 that loads code at 3b35 -> 3bc7 +
     // (cs:0x28 & 0xE) (time maybe?) - with cs:0x28==0x8 its 3b3d -> resulting
     // in 0x4040 (0x4340 in binary) being the levelData, possible other
-    // addresses: 0x4040 (0x4340), 0x3E05 (0x4105), 0x4296 (0x4596) ... no this
-    // cannot be reached ... 0x3B07 (0x3E07), 0x3D01 (0x4001)
+    // addresses: 0x4040 (0x4340), 0x3E05 (0x4105), 0x4296 (0x4596) ... no
+    // this cannot be reached ... 0x3B07 (0x3E07), 0x3D01 (0x4001)
   }
   // read each level data
   for (size_t l = 0; l < numOfLevels; ++l) {
