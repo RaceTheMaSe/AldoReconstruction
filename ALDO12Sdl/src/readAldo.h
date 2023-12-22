@@ -170,6 +170,7 @@ readImageAldo(FILE *image, long fileOffset, const char *filename,
 extern uint8_t colorBackground;
 extern uint8_t colorForeground;
 uint32_t ega6bitTo32bitArgb(uint8_t ega);
+uint32_t colorPaletteToRgba(uint8_t ega);
 
 struct graphicPositioned {
   graphicPositioned(){};

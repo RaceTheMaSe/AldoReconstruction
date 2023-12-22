@@ -52,7 +52,7 @@ SDL_Texture *lineLayTex = nullptr; // vanishing lines
 SDL_Texture *composeTex = nullptr; //
 // rawImage encodes the color palette in each pixel before it gets rendered
 // later in the process ... this is needed so readPixel works reliably
-std::array<std::array<uint8_t, height_>, width_> rawImage;
+std::array<std::array<uint8_t, width_>, height_> rawImage;
 // draw functions to emulate the 16 color mode
 void draw(const graphic &g, const position &pos) {
   size_t currRow = 0;
@@ -64,8 +64,8 @@ void draw(const graphic &g, const position &pos) {
           rawImage[r][c] = g.rawImg[currRow * g.dim.width + currColumn++];
         }
       }
+      currRow++;
     }
-    currRow++;
   }
 }
 
@@ -79,8 +79,8 @@ void draw(const graphicPositioned &gp) {
           rawImage[r][c] = gp.rawImg[currRow * gp.dim.width + currColumn++];
         }
       }
+      currRow++;
     }
-    currRow++;
   }
 }
 
@@ -94,8 +94,8 @@ void draw(const logo &l) {
           rawImage[r][c] = l.rawImg[currRow * l.dim.width + currColumn++];
         }
       }
+      currRow++;
     }
-    currRow++;
   }
 }
 
@@ -103,6 +103,24 @@ void drawBackground(uint8_t palette) {
   for (auto &r : rawImage)
     for (auto &c : r)
       c = palette;
+}
+
+void renderRawImage() {
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_Texture *target = SDL_GetRenderTarget(renderer);
+  SDL_SetRenderTarget(renderer, composeTex);
+  fprintf(stdout, "%i %i\n", rawImage.size(), rawImage[0].size());
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    for (size_t c = 0; c < rawImage[r].size(); ++c) {
+      uint8_t color[4];
+      *(uint32_t *)color = colorPaletteToRgba(rawImage[r][c]);
+      SDL_SetRenderDrawColor(renderer, color[0], color[1], color[2], color[3]);
+      SDL_RenderDrawPoint(renderer, c, r);
+    }
+  }
+  SDL_SetRenderTarget(renderer, target);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
 #if defined(DEBUG_DRAW)
@@ -533,12 +551,13 @@ void drawOverlayText() {
 }
 
 void composeAndRender() {
+  renderRawImage();
   SDL_SetRenderTarget(renderer, nullptr);
   SDL_RenderCopy(renderer, composeTex, nullptr, &windowRect);
-  SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
-  SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
+  // SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
+  // SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
-  SDL_RenderCopy(renderer, lineLayTex, nullptr, &windowRect);
+  // SDL_RenderCopy(renderer, lineLayTex, nullptr, &windowRect);
 #if defined(DEBUG_DRAW)
   SDL_RenderCopy(renderer, debugTex, nullptr, &windowRect);
 #endif
