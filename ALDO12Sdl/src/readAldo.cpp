@@ -466,6 +466,79 @@ SDL_Texture *loadPngTexture(const char *filename, SDL_Renderer *renderer) {
   return tex;
 }
 
+void convertImage(struct graphicPositioned &graphic,
+                  const std::vector<std::vector<uint32_t>> &rows,
+                  const char *filename, SDL_Renderer *renderer, int aldoVersion,
+                  long fileOffset) {
+  png_structp png_ptr = NULL;
+  png_infop info_ptr = NULL;
+  int returnCode = 0;
+  FILE *fp = NULL;
+
+  // Initialize png structures
+  png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
+  if (png_ptr == NULL) {
+    fprintf(stderr, "Could not allocate write struct\n");
+    returnCode = -1;
+    goto finalise;
+  }
+  info_ptr = png_create_info_struct(png_ptr);
+  if (info_ptr == NULL) {
+    fprintf(stderr, "Could not allocate info struct\n");
+    returnCode = -1;
+    goto finalise;
+  }
+  if (setjmp(png_jmpbuf(png_ptr))) {
+    fprintf(stderr, "Error during png creation\n");
+    returnCode = -1;
+    goto finalise;
+  }
+
+  // Open file for writing (binary mode)
+  fp = fopen(filename, "wb");
+  if (fp == NULL) {
+    // Creating directory if it may not exist - thanks geeksforgeeks for
+    // code sample
+
+    if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
+#if !defined(_WIN32)
+              ,
+              0777
+#endif
+              ) == -1) {
+      fprintf(stderr, "Could not open file %s for writing\n", filename);
+      returnCode = -1;
+      goto finalise;
+    } else {
+      fp = fopen(filename, "wb");
+    }
+    if (fp == 0) {
+      fprintf(stderr, "Could not open file %s for writing\n", filename);
+      returnCode = -1;
+      goto finalise;
+    }
+  }
+  // Write png
+  png_init_io(png_ptr, fp);
+  png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
+               PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
+               PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
+  png_write_info(png_ptr, info_ptr);
+  for (const auto &r : rows)
+    png_write_row(png_ptr, (png_bytep)r.data());
+  png_write_end(png_ptr, NULL);
+  if (fp)
+    fclose(fp);
+
+finalise:
+  if (info_ptr != NULL)
+    png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
+  if (png_ptr != NULL)
+    png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
+  graphic.tex = loadPngTexture(filename, renderer);
+  knownGraphicsAddrs.emplace(fileOffset, graphic);
+}
+
 struct graphicPositioned
 readImageBarrels(FILE *image, long fileOffset, const char *filename,
                  bool hasPositionInfo, int sizeX, int sizeY, int vgaDirectDraw,
@@ -475,11 +548,8 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
   // the previous value of the pipeline or the one encoded is ANDed with some
   // latch register ... have not found out whats in there, but palette zero
   // would be plausible
-  png_structp png_ptr = NULL;
-  png_infop info_ptr = NULL;
   struct graphicPositioned graphic;
   int clrs = 0, palette = 0;
-  int returnCode = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     graphic.dim.height = sizeX;
@@ -490,6 +560,8 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
     for (int y = 0; y < graphic.dim.height; ++y)
       rows[y] = std::vector<uint32_t>(graphic.dim.width);
 
+    raw.resize(graphic.dim.width * 8 * graphic.dim.height);
+
     // convert image data into rgba rows
     for (int l = 0; l < graphic.dim.height; ++l) {
       auto &row = rows[l];
@@ -499,78 +571,18 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
         fread(&eightPixels, 1, 1, image);
         for (int i = 0; i < 8; ++i) // 8 pixels encoded
         {
+          size_t rawIndex = graphic.dim.width * l + c * 8 + i;
           if ((eightPixels >> (7 - i)) & 1) // black (palette index 0) or not
           {
             row[c * 8 + i] = colorPaletteToRgba(palette);
-            raw.push_back(palette);
+            raw[rawIndex] = palette;
           } else
-            raw.push_back(-1);
+            raw[rawIndex] = -1;
         }
       }
     }
-
-    // Initialize png structures
-    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (png_ptr == NULL) {
-      fprintf(stderr, "Could not allocate write struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    info_ptr = png_create_info_struct(png_ptr);
-    if (info_ptr == NULL) {
-      fprintf(stderr, "Could not allocate info struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    if (setjmp(png_jmpbuf(png_ptr))) {
-      fprintf(stderr, "Error during png creation\n");
-      returnCode = -1;
-      goto finalise;
-    }
-
-    // Open file for writing (binary mode)
-    FILE *fp = fopen(filename, "wb");
-    if (fp == NULL) {
-      // Creating directory if it may not exist - thanks geeksforgeeks for
-      // code sample
-
-      if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
-#if !defined(_WIN32)
-                ,
-                0777
-#endif
-                ) == -1) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      } else {
-        fp = fopen(filename, "wb");
-      }
-      if (fp == 0) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      }
-    }
-    // Write png
-    png_init_io(png_ptr, fp);
-    png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
-                 PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
-                 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
-    png_write_info(png_ptr, info_ptr);
-    for (const auto &r : rows)
-      png_write_row(png_ptr, (png_bytep)r.data());
-    png_write_end(png_ptr, NULL);
-    if (fp)
-      fclose(fp);
+    convertImage(graphic, rows, filename, renderer, aldoVersion, fileOffset);
   }
-finalise:
-  if (info_ptr != NULL)
-    png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
-  if (png_ptr != NULL)
-    png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-  graphic.tex = loadPngTexture(filename, renderer);
-  knownGraphicsAddrs.emplace(fileOffset, graphic);
   return graphic;
 }
 
@@ -582,11 +594,8 @@ struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
                                        std::vector<uint8_t> &raw) {
   // aldo anims - original directly writes to vga memory planes 2
   // and 3 out of [0,3], read them both and derive the palette index
-  png_structp png_ptr = NULL;
-  png_infop info_ptr = NULL;
   struct graphicPositioned graphic;
   int clrs = 0, palette = 0;
-  int returnCode = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     graphic.dim.height = sizeX;
@@ -594,10 +603,11 @@ struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
 
     // generate RGBA pixel format
     graphic.dim.width *= 8;
-    const int rowbytes = graphic.dim.width * 4; // * 4 for rgba
-    std::vector<std::vector<uint8_t>> rows(graphic.dim.height);
+
+    raw.resize(graphic.dim.width * graphic.dim.height);
+    std::vector<std::vector<uint32_t>> rows(graphic.dim.height);
     for (int y = 0; y < graphic.dim.height; ++y)
-      rows[y] = std::vector<uint8_t>(rowbytes);
+      rows[y] = std::vector<uint32_t>(graphic.dim.width);
 
     // convert image data into rgba rows
     for (int c = 0; c < 2; ++c) {
@@ -608,87 +618,27 @@ struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
           fread(&eightPixels, 1, 1, image);
           for (size_t i = 0; i < 8; ++i) {
             const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
-            uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
+            uint32_t *asRgba = (uint32_t *)&row[p * 8 + i];
             if (isColored)
               *asRgba |= isColored << (3 - c); // NOTE: c0 == vga plane 2 and
                                                // c1 == vga plane 3 (of [0,3])
             if (c == 1) {
+              size_t rawIndex = graphic.dim.width * l + p * 8 + i;
               if (*asRgba != 0) {
                 *asRgba = colorPaletteToRgba(*asRgba);
-                raw.push_back(*asRgba);
+                raw[rawIndex] = *asRgba;
               } else // skip background color so it stays transparent
               {
                 *asRgba = RGBA_TRANSPARENT;
-                raw.push_back(-1);
+                raw[rawIndex] = -1;
               }
             }
           }
         }
       }
     }
-
-    // Initialize png structures
-    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (png_ptr == NULL) {
-      fprintf(stderr, "Could not allocate write struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    info_ptr = png_create_info_struct(png_ptr);
-    if (info_ptr == NULL) {
-      fprintf(stderr, "Could not allocate info struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    if (setjmp(png_jmpbuf(png_ptr))) {
-      fprintf(stderr, "Error during png creation\n");
-      returnCode = -1;
-      goto finalise;
-    }
-
-    // Open file for writing (binary mode)
-    FILE *fp = fopen(filename, "wb");
-    if (fp == NULL) {
-      // Creating directory if it may not exist - thanks geeksforgeeks for
-      // code sample
-
-      if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
-#if !defined(_WIN32)
-                ,
-                0777
-#endif
-                ) == -1) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      } else {
-        fp = fopen(filename, "wb");
-      }
-      if (fp == 0) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      }
-    }
-    // Write png
-    png_init_io(png_ptr, fp);
-    png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
-                 PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
-                 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
-    png_write_info(png_ptr, info_ptr);
-    for (const auto &r : rows)
-      png_write_row(png_ptr, (png_bytep)r.data());
-    png_write_end(png_ptr, NULL);
-    if (fp)
-      fclose(fp);
+    convertImage(graphic, rows, filename, renderer, aldoVersion, fileOffset);
   }
-finalise:
-  if (info_ptr != NULL)
-    png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
-  if (png_ptr != NULL)
-    png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-  graphic.tex = loadPngTexture(filename, renderer);
-  knownGraphicsAddrs.emplace(fileOffset, graphic);
   return graphic;
 }
 
@@ -697,11 +647,8 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    int sizeX, int sizeY, int vgaDirectDraw,
                                    int aldoVersion, SDL_Renderer *renderer,
                                    std::vector<uint8_t> &raw) {
-  png_structp png_ptr = NULL;
-  png_infop info_ptr = NULL;
   struct graphicPositioned graphic;
   int clrs = 0, palette = 0;
-  int returnCode = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     // read and skip position info
@@ -737,10 +684,12 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
     // generate RGBA pixel format
     graphic.dim.width *=
         8; // * 8 for eight pixels per byte and color/palette channel
-    const int rowbytes = graphic.dim.width * 4; // * 4 for rgba
-    std::vector<std::vector<uint8_t>> rows(graphic.dim.height);
+
+    raw.resize(graphic.dim.width * graphic.dim.height);
+
+    std::vector<std::vector<uint32_t>> rows(graphic.dim.height);
     for (int y = 0; y < graphic.dim.height; ++y)
-      rows[y] = std::vector<uint8_t>(rowbytes);
+      rows[y] = std::vector<uint32_t>(graphic.dim.width);
 
     // convert image data into rgba rows
     for (int c = 0; c < clrs; ++c) {
@@ -756,77 +705,19 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
           fread(&eightPixels, 1, 1, image);
           for (size_t i = 0; i < 8; ++i) {
             const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
-            uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
-            if (isColored)
+            uint32_t *asRgba = (uint32_t *)&row[p * 8 + i];
+            size_t rawIndex = graphic.dim.width * l + p * 8 + i;
+            if (isColored) {
               *asRgba |= rgb_color;
-            raw.push_back(palette);
+              raw[rawIndex] = palette;
+            } else
+              raw[rawIndex] = -1;
           }
         }
       }
     }
-
-    // Initialize png structures
-    png_ptr = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
-    if (png_ptr == NULL) {
-      fprintf(stderr, "Could not allocate write struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    info_ptr = png_create_info_struct(png_ptr);
-    if (info_ptr == NULL) {
-      fprintf(stderr, "Could not allocate info struct\n");
-      returnCode = -1;
-      goto finalise;
-    }
-    if (setjmp(png_jmpbuf(png_ptr))) {
-      fprintf(stderr, "Error during png creation\n");
-      returnCode = -1;
-      goto finalise;
-    }
-
-    // Open file for writing (binary mode)
-    FILE *fp = fopen(filename, "wb");
-    if (fp == NULL) {
-      // Creating directory if it may not exist - thanks geeksforgeeks for
-      // code sample
-
-      if (mkdir(aldoVersion == 1 ? "aldo1" : "aldo2"
-#if !defined(_WIN32)
-                ,
-                0777
-#endif
-                ) == -1) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      } else {
-        fp = fopen(filename, "wb");
-      }
-      if (fp == 0) {
-        fprintf(stderr, "Could not open file %s for writing\n", filename);
-        returnCode = -1;
-        goto finalise;
-      }
-    }
-    // Write png
-    png_init_io(png_ptr, fp);
-    png_set_IHDR(png_ptr, info_ptr, graphic.dim.width, graphic.dim.height, 8,
-                 PNG_COLOR_TYPE_RGBA, PNG_INTERLACE_NONE,
-                 PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_BASE);
-    png_write_info(png_ptr, info_ptr);
-    for (const auto &r : rows)
-      png_write_row(png_ptr, (png_bytep)r.data());
-    png_write_end(png_ptr, NULL);
-    if (fp)
-      fclose(fp);
+    convertImage(graphic, rows, filename, renderer, aldoVersion, fileOffset);
   }
-finalise:
-  if (info_ptr != NULL)
-    png_free_data(png_ptr, info_ptr, PNG_FREE_ALL, -1);
-  if (png_ptr != NULL)
-    png_destroy_write_struct(&png_ptr, (png_infopp)NULL);
-  graphic.tex = loadPngTexture(filename, renderer);
-  knownGraphicsAddrs.emplace(fileOffset, graphic);
   return graphic;
 }
 
