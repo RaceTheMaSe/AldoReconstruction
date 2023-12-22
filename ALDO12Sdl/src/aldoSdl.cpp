@@ -92,11 +92,13 @@ bool checkFeet(const position &offset) {
 bool checkFeet(int right, int down) { return checkFeet(position(right, down)); }
 
 bool checkAldoRelativePosStatic(int right, int down) {
-  return readPixel(game.aldo.pos + position(right, down)) == staticGeo;
+  position p = game.aldo.pos + position(right, down);
+  return readPixel(p) == staticGeo;
 }
 
 bool checkAldoRelativePosStaticAndLadder(int right, int down) {
-  return readPixel(game.aldo.pos + position(right, down)) == staticOrLadder;
+  position p = game.aldo.pos + position(right, down);
+  return readPixel(p) == staticOrLadder;
 }
 
 uint8_t getRelative(int right, int down) {
