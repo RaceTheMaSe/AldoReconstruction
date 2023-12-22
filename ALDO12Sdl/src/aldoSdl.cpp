@@ -53,11 +53,57 @@ SDL_Texture *composeTex = nullptr; //
 // rawImage encodes the color palette in each pixel before it gets rendered
 // later in the process ... this is needed so readPixel works reliably
 std::array<std::array<uint8_t, height_>, width_> rawImage;
-void draw(const graphic &g, const position &pos) { g.rawImg; }
+// draw functions to emulate the 16 color mode
+void draw(const graphic &g, const position &pos) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= pos.down && r < pos.down + g.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= pos.right && c < pos.right + g.dim.width) {
+          rawImage[r][c] = g.rawImg[currRow * g.dim.width + currColumn++];
+        }
+      }
+    }
+    currRow++;
+  }
+}
 
-void draw(const graphicPositioned &gp) {}
+void draw(const graphicPositioned &gp) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= gp.pos.down && r < gp.pos.down + gp.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= gp.pos.right && c < gp.pos.right + gp.dim.width) {
+          rawImage[r][c] = gp.rawImg[currRow * gp.dim.width + currColumn++];
+        }
+      }
+    }
+    currRow++;
+  }
+}
 
-void draw(const logo &l) {}
+void draw(const logo &l) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= l.pos.down && r < l.pos.down + l.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= l.pos.right && c < l.pos.right + l.dim.width) {
+          rawImage[r][c] = l.rawImg[currRow * l.dim.width + currColumn++];
+        }
+      }
+    }
+    currRow++;
+  }
+}
+
+void drawBackground(uint8_t palette) {
+  for (auto &r : rawImage)
+    for (auto &c : r)
+      c = palette;
+}
 
 #if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
@@ -315,6 +361,7 @@ void drawBackground() {
   uint8_t r, g, b, a;
   uint8_t bg[4];
   *(uint32_t *)bg = ega6bitTo32bitArgb(colorBackground);
+  drawBackground(colorBackground);
   SDL_SetRenderTarget(renderer, composeTex);
   SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
   SDL_SetRenderDrawColor(renderer, bg[0], bg[1], bg[2], bg[3]);
