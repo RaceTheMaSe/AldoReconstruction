@@ -50,7 +50,12 @@ SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
 SDL_Texture *lineLayTex = nullptr; // vanishing lines
 SDL_Texture *composeTex = nullptr; //
+// rawImage encodes the color palette in each pixel before it gets rendered
+// later in the process ... this is needed so readPixel works reliably
 std::array<std::array<uint8_t, height_>, width_> rawImage;
+void draw(const graphic &g, const position &pos) { g.rawImg; }
+
+void draw(const graphicPositioned &) {}
 
 #if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
@@ -737,10 +742,10 @@ void movementLadder() {
 bool collisionWithBarrels() {
   const position &apos = game.aldo.pos;
   for (const auto &b : game.barrels) {
-    if ((apos.down + 4 <= b.pos.down + (b.dim.height - b.off.y) &&
-         apos.down + 27 >= b.pos.down + b.off.y) &&
-        (apos.right + 14 <= b.pos.right + (b.dim.width + b.off.x) &&
-         apos.right + 24 >= b.pos.right + b.off.x))
+    if ((apos.down + 4 <= b.pos.down + (b.dim.height - b.off.down) &&
+         apos.down + 27 >= b.pos.down + b.off.down) &&
+        (apos.right + 14 <= b.pos.right + (b.dim.width + b.off.right) &&
+         apos.right + 24 >= b.pos.right + b.off.right))
       return true;
   }
   return false;

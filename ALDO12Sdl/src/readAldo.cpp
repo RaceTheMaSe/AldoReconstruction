@@ -469,7 +469,8 @@ SDL_Texture *loadPngTexture(const char *filename, SDL_Renderer *renderer) {
 struct graphicPositioned
 readImageBarrels(FILE *image, long fileOffset, const char *filename,
                  bool hasPositionInfo, int sizeX, int sizeY, int vgaDirectDraw,
-                 int aldoVersion, SDL_Renderer *renderer) {
+                 int aldoVersion, SDL_Renderer *renderer,
+                 std::vector<uint8_t> &raw) {
   // barrel anims - original uses the bit mask register of VGA, to either take
   // the previous value of the pipeline or the one encoded is ANDed with some
   // latch register ... have not found out whats in there, but palette zero
@@ -499,7 +500,11 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
         for (int i = 0; i < 8; ++i) // 8 pixels encoded
         {
           if ((eightPixels >> (7 - i)) & 1) // black (palette index 0) or not
+          {
             row[c * 8 + i] = colorPaletteToRgba(palette);
+            raw.push_back(palette);
+          } else
+            raw.push_back(-1);
         }
       }
     }
@@ -569,10 +574,12 @@ finalise:
   return graphic;
 }
 
-struct graphicPositioned
-readImageAldo(FILE *image, long fileOffset, const char *filename,
-              bool hasPositionInfo, int sizeX, int sizeY, int vgaDirectDraw,
-              int aldoVersion, SDL_Renderer *renderer) {
+struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
+                                       const char *filename,
+                                       bool hasPositionInfo, int sizeX,
+                                       int sizeY, int vgaDirectDraw,
+                                       int aldoVersion, SDL_Renderer *renderer,
+                                       std::vector<uint8_t> &raw) {
   // aldo anims - original directly writes to vga memory planes 2
   // and 3 out of [0,3], read them both and derive the palette index
   png_structp png_ptr = NULL;
@@ -606,10 +613,14 @@ readImageAldo(FILE *image, long fileOffset, const char *filename,
               *asRgba |= isColored << (3 - c); // NOTE: c0 == vga plane 2 and
                                                // c1 == vga plane 3 (of [0,3])
             if (c == 1) {
-              if (*asRgba != 0)
+              if (*asRgba != 0) {
                 *asRgba = colorPaletteToRgba(*asRgba);
-              else // skip background color so it stays transparent
+                raw.push_back(*asRgba);
+              } else // skip background color so it stays transparent
+              {
                 *asRgba = RGBA_TRANSPARENT;
+                raw.push_back(-1);
+              }
             }
           }
         }
@@ -684,7 +695,8 @@ finalise:
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
                                    int sizeX, int sizeY, int vgaDirectDraw,
-                                   int aldoVersion, SDL_Renderer *renderer) {
+                                   int aldoVersion, SDL_Renderer *renderer,
+                                   std::vector<uint8_t> &raw) {
   png_structp png_ptr = NULL;
   png_infop info_ptr = NULL;
   struct graphicPositioned graphic;
@@ -720,7 +732,6 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       graphic.dim.height = sizeX;
       graphic.dim.width = sizeY;
       clrs = 2;
-      vgaDirectDraw = 2;
     }
 
     // generate RGBA pixel format
@@ -733,8 +744,7 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
 
     // convert image data into rgba rows
     for (int c = 0; c < clrs; ++c) {
-      if (vgaDirectDraw == 0)
-        fread(&palette, 1, 1, image);
+      fread(&palette, 1, 1, image);
       uint32_t rgb_color = colorPaletteToRgba(palette);
       for (int l = 0; l < graphic.dim.height; ++l) {
         const auto &row = rows[l];
@@ -747,15 +757,9 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
           for (size_t i = 0; i < 8; ++i) {
             const bool isColored = (eightPixels >> (7 - i) & 0x1) != 0;
             uint32_t *asRgba = (uint32_t *)&row[p * 8 * 4 + i * 4];
-            if (isColored) {
-              if (vgaDirectDraw >= 1) {
-                *asRgba |= isColored << (3 - c); // NOTE: c0 == vga plane 2 and
-                // c1 == vga plane 3 (of [0,3])
-              } else
-                *asRgba |= rgb_color;
-            }
-            if (c == 1 && vgaDirectDraw >= 1)
-              *asRgba = colorPaletteToRgba((uint8_t)*asRgba);
+            if (isColored)
+              *asRgba |= rgb_color;
+            raw.push_back(palette);
           }
         }
       }
@@ -906,7 +910,7 @@ void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
     graphicAddr += 4;
     struct graphicPositioned res =
         readImage(binary, graphicAddr, logoName.c_str(), false, 0, 0, 0,
-                  aldoVersion, renderer);
+                  aldoVersion, renderer, lg.rawImg);
     if (res.tex == nullptr) // FIXME: this is probably a source of error
     {
       lg.filename = lastFilename;

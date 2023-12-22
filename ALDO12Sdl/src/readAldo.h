@@ -24,16 +24,6 @@ struct dimension {
   uint16_t height = 0;
 };
 
-struct frame {
-  frame() {}
-  frame(size_t t, size_t b, uint16_t l, uint16_t r)
-      : top(t), bottom(b), left(l), right(r) {}
-  uint16_t top = 0;
-  uint16_t bottom = 0;
-  uint16_t left = 0;
-  uint16_t right = 0;
-};
-
 struct offset {
   offset(int x_, int y_) : x(x_), y(y_) {}
   uint16_t x = 0;
@@ -83,6 +73,7 @@ struct logo {
   std::string filename;
   SDL_Texture *tex;
   SDL_Renderer *renderer;
+  std::vector<uint8_t> rawImg = {};
 };
 
 struct barrier {
@@ -134,7 +125,7 @@ struct barrel {
   barrel(position startPos) : pos(startPos) {}
   position pos;
   dimension dim = dimension(15, 11); // was 15/11 32/13
-  offset off = offset(5, 2);         // collision check
+  position off = position(5, 2);
   uint8_t state = BS_FALLING;
 };
 
@@ -163,20 +154,21 @@ struct color {
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
                                    int sizeX, int sizeY, int numColorsOverride,
-                                   int aldoVersion, SDL_Renderer *renderer);
+                                   int aldoVersion, SDL_Renderer *renderer,
+                                   std::vector<uint8_t> &raw);
 
-struct graphicPositioned readImageBarrels(FILE *image, long fileOffset,
-                                          const char *filename,
-                                          bool hasPositionInfo, int sizeX,
-                                          int sizeY, int numColorsOverride,
-                                          int aldoVersion,
-                                          SDL_Renderer *renderer);
+struct graphicPositioned
+readImageBarrels(FILE *image, long fileOffset, const char *filename,
+                 bool hasPositionInfo, int sizeX, int sizeY,
+                 int numColorsOverride, int aldoVersion, SDL_Renderer *renderer,
+                 std::vector<uint8_t> &raw);
 
 struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
                                        const char *filename,
                                        bool hasPositionInfo, int sizeX,
                                        int sizeY, int numColorsOverride,
-                                       int aldoVersion, SDL_Renderer *renderer);
+                                       int aldoVersion, SDL_Renderer *renderer,
+                                       std::vector<uint8_t> &raw);
 
 extern uint8_t colorBackground;
 extern uint8_t colorForeground;
@@ -193,7 +185,7 @@ struct graphicPositioned {
     renderer = rend;
     struct graphicPositioned temp =
         readImage(binary, originalAddress, "tmp", true, dim.height, dim.width,
-                  0, 1, renderer);
+                  0, 1, renderer, rawImg);
     tex = temp.tex;
     pos = temp.pos;
     dim = temp.dim;
@@ -203,6 +195,7 @@ struct graphicPositioned {
   position pos = {};
   dimension dim = dimension(0, 0);
   size_t originalAddress = 0;
+  std::vector<uint8_t> rawImg = {};
 };
 
 enum graphicType { gt_regular, gt_aldo, gt_barrel };
@@ -223,13 +216,13 @@ struct graphic {
     struct graphicPositioned temp;
     if (type == gt_regular)
       temp = readImage(binary, originalAddress, filename.c_str(), false,
-                       dim.height, dim.width, 0, 1, renderer);
+                       dim.height, dim.width, 0, 1, renderer, rawImg);
     else if (type == gt_aldo)
       temp = readImageAldo(binary, originalAddress, filename.c_str(), false,
-                           dim.height, dim.width, 0, 1, renderer);
+                           dim.height, dim.width, 0, 1, renderer, rawImg);
     else if (type == gt_barrel)
       temp = readImageBarrels(binary, originalAddress, filename.c_str(), false,
-                              dim.height, dim.width, 0, 1, renderer);
+                              dim.height, dim.width, 0, 1, renderer, rawImg);
 
     tex = temp.tex;
     dim = temp.dim;
@@ -239,6 +232,7 @@ struct graphic {
   graphicType type = gt_regular;
   SDL_Texture *tex = nullptr;
   SDL_Renderer *renderer = nullptr;
+  std::vector<uint8_t> rawImg = {};
 };
 
 struct aldo {
