@@ -1,11 +1,8 @@
 #pragma once
 #include "readAldo.h"
-#include <SDL2/SDL_image.h>
-#include <SDL2/SDL_render.h>
 
 #define DEBUG_DRAW
 #define DEBUG_LOG
-// #define DEBUG_SLOWMOTION
 
 #if defined(DEBUG_DRAW)
 extern SDL_Renderer *renderer;

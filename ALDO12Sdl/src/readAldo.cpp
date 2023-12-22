@@ -448,6 +448,12 @@ uint32_t colorPaletteToRgba(uint8_t ega) {
   return ega6bitTo32bitArgb(activeColorPalette[ega]);
 }
 
+void switchForegroundBackgroundColor() {
+  colorForeground = COLOR_LIGHT_GRAY;
+  colorBackground = COLOR_BLACK;
+  setColorPalette();
+}
+
 void loadTexture(struct fileInfo *fi, SDL_Renderer *renderer) {
   SDL_Surface *surface = IMG_Load(fi->filename.c_str());
   fi->texture = SDL_CreateTextureFromSurface(renderer, surface);

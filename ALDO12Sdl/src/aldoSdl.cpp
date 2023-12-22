@@ -1,16 +1,7 @@
 #include "debug.h"
 #include "readAldo.h"
-#include <SDL2/SDL.h>
-#include <SDL2/SDL_blendmode.h>
 #include <SDL2/SDL_image.h>
-#include <SDL2/SDL_keyboard.h>
-#include <SDL2/SDL_opengl.h>
-#include <SDL2/SDL_render.h>
-#include <SDL2/SDL_scancode.h>
-#include <SDL2/SDL_stdinc.h>
-#include <SDL2/SDL_timer.h>
 #include <SDL2/SDL_ttf.h>
-#include <SDL2/SDL_video.h>
 
 #include <array>
 #include <cassert>
@@ -45,88 +36,12 @@ const int16_t fontSize = 12;
 
 SDL_Window *window = nullptr;
 SDL_Renderer *renderer = nullptr;
-SDL_Texture *surfaceTex = nullptr; // level graphics, gems
-SDL_Texture *laddersTex = nullptr; // level ladders
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
 SDL_Texture *lineLayTex = nullptr; // vanishing lines
 SDL_Texture *composeTex = nullptr; //
 // rawImage encodes the color palette in each pixel before it gets rendered
 // later in the process ... this is needed so readPixel works reliably
 std::array<std::array<uint8_t, width_>, height_> rawImage;
-// draw functions to emulate the 16 color mode
-void draw(const graphic &g, const position &pos) {
-  size_t currRow = 0;
-  for (size_t r = 0; r < rawImage.size(); ++r) {
-    if (r >= pos.down && r < pos.down + g.dim.height) {
-      size_t currColumn = 0;
-      for (size_t c = 0; c < rawImage[r].size(); ++c) {
-        if (c >= pos.right && c < pos.right + g.dim.width) {
-          uint8_t colorIndex = g.rawImg[currRow * g.dim.width + currColumn++];
-          if (colorIndex != (uint8_t)-1)
-            rawImage[r][c] = colorIndex;
-        }
-      }
-      currRow++;
-    }
-  }
-}
-
-void draw(const graphicPositioned &gp) {
-  size_t currRow = 0;
-  for (size_t r = 0; r < rawImage.size(); ++r) {
-    if (r >= gp.pos.down && r < gp.pos.down + gp.dim.height) {
-      size_t currColumn = 0;
-      for (size_t c = 0; c < rawImage[r].size(); ++c) {
-        if (c >= gp.pos.right && c < gp.pos.right + gp.dim.width) {
-          uint8_t colorIndex = gp.rawImg[currRow * gp.dim.width + currColumn++];
-          if (colorIndex != (uint8_t)-1)
-            rawImage[r][c] = colorIndex;
-        }
-      }
-      currRow++;
-    }
-  }
-}
-
-void draw(const logo &l) {
-  size_t currRow = 0;
-  for (size_t r = 0; r < rawImage.size(); ++r) {
-    if (r >= l.pos.down && r < l.pos.down + l.dim.height) {
-      size_t currColumn = 0;
-      for (size_t c = 0; c < rawImage[r].size(); ++c) {
-        if (c >= l.pos.right && c < l.pos.right + l.dim.width) {
-          uint8_t colorIndex = l.rawImg[currRow * l.dim.width + currColumn++];
-          if (colorIndex != (uint8_t)-1)
-            rawImage[r][c] = colorIndex;
-        }
-      }
-      currRow++;
-    }
-  }
-}
-
-void drawBackground(uint8_t palette) {
-  for (auto &r : rawImage)
-    for (auto &c : r)
-      c = palette;
-}
-
-void renderRawImage() {
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, composeTex);
-  for (size_t r = 0; r < rawImage.size(); ++r) {
-    for (size_t c = 0; c < rawImage[r].size(); ++c) {
-      uint8_t color[4];
-      *(uint32_t *)color = colorPaletteToRgba(rawImage[r][c]);
-      SDL_SetRenderDrawColor(renderer, color[0], color[1], color[2], color[3]);
-      SDL_RenderDrawPoint(renderer, c, r);
-    }
-  }
-  SDL_SetRenderTarget(renderer, target);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
-}
 
 #if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
@@ -270,6 +185,81 @@ void processInput() {
 //  Rendering  //
 /////////////////
 
+// draw functions to emulate the 16 color mode
+void draw(const position &pos, const graphic &g) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= pos.down && r < pos.down + g.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= pos.right && c < pos.right + g.dim.width) {
+          uint8_t colorIndex = g.rawImg[currRow * g.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
+        }
+      }
+      currRow++;
+    }
+  }
+}
+
+void draw(const graphicPositioned &gp) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= gp.pos.down && r < gp.pos.down + gp.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= gp.pos.right && c < gp.pos.right + gp.dim.width) {
+          uint8_t colorIndex = gp.rawImg[currRow * gp.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
+        }
+      }
+      currRow++;
+    }
+  }
+}
+
+void draw(const logo &l) {
+  size_t currRow = 0;
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    if (r >= l.pos.down && r < l.pos.down + l.dim.height) {
+      size_t currColumn = 0;
+      for (size_t c = 0; c < rawImage[r].size(); ++c) {
+        if (c >= l.pos.right && c < l.pos.right + l.dim.width) {
+          uint8_t colorIndex = l.rawImg[currRow * l.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
+        }
+      }
+      currRow++;
+    }
+  }
+}
+
+void drawBackground(uint8_t palette) {
+  for (auto &r : rawImage)
+    for (auto &c : r)
+      c = palette;
+}
+
+void renderRawImage() {
+  uint8_t r, g, b, a;
+  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
+  SDL_Texture *target = SDL_GetRenderTarget(renderer);
+  SDL_SetRenderTarget(renderer, composeTex);
+  for (size_t r = 0; r < rawImage.size(); ++r) {
+    for (size_t c = 0; c < rawImage[r].size(); ++c) {
+      uint8_t color[4];
+      *(uint32_t *)color = colorPaletteToRgba(rawImage[r][c]);
+      SDL_SetRenderDrawColor(renderer, color[0], color[1], color[2], color[3]);
+      SDL_RenderDrawPoint(renderer, c, r);
+    }
+  }
+  SDL_SetRenderTarget(renderer, target);
+  SDL_SetRenderDrawColor(renderer, r, g, b, a);
+}
+
 // source: https://iqcode.com/code/other/sdl-render-text - Rubixphys12
 void renderText(SDL_Renderer *renderer, int right, int down, const char *text,
                 TTF_Font *font) {
@@ -292,14 +282,8 @@ void renderText(SDL_Renderer *renderer, int right, int down, const char *text,
 }
 
 void renderIntroScreen() {
-  for (const auto &ig : game.data.introGraphics) {
-    SDL_Rect pos;
-    pos.h = ig.dim.height;
-    pos.w = ig.dim.width;
-    pos.x = ig.pos.right;
-    pos.y = ig.pos.down;
-    SDL_RenderCopy(renderer, ig.tex, NULL, &pos);
-  }
+  for (const auto &ig : game.data.introGraphics)
+    draw(ig);
 }
 
 void renderOutroScreen() {
@@ -312,25 +296,11 @@ void renderOutroScreen() {
     game.scoreString += std::string(" ");
   game.scoreString += std::to_string(game.score);
   renderText(renderer, 1, 1, game.scoreString.c_str(), font);
-  for (const auto &ig : game.data.outroGraphics) {
-    SDL_Rect pos;
-    pos.h = ig.dim.height;
-    pos.w = ig.dim.width;
-    pos.x = ig.pos.right;
-    pos.y = ig.pos.down;
-    SDL_RenderCopy(renderer, ig.tex, NULL, &pos);
-  }
+  for (const auto &ig : game.data.outroGraphics)
+    draw(ig);
 }
 
-void renderAllGone() {
-  const auto &ag = game.data.allGone;
-  SDL_Rect pos;
-  pos.h = ag.dim.height;
-  pos.w = ag.dim.width;
-  pos.x = ag.pos.right;
-  pos.y = ag.pos.down;
-  SDL_RenderCopy(renderer, ag.tex, NULL, &pos);
-}
+void renderAllGone() { draw(game.data.allGone); }
 
 void renderIntroText() {
   size_t yOffset = 8;
@@ -338,16 +308,6 @@ void renderIntroText() {
     renderText(renderer, 8, yOffset, it.c_str(), font);
     yOffset += fontSize;
   }
-}
-
-void drawRectangle(position pos, const graphic &g) {
-  SDL_Rect to;
-  to.h = g.dim.height;
-  to.w = g.dim.width;
-  to.x = pos.right;
-  to.y = pos.down;
-  SDL_RenderCopy(renderer, g.tex, nullptr, &to);
-  draw(g, pos);
 }
 
 void drawLadderOutline(const ladder &l) {
@@ -359,25 +319,9 @@ void drawLadderOutline(const ladder &l) {
   drawRect(to, color(255, 255, 0, 255));
 }
 
-void drawGraphicLogoPositioned(const logo &g) {
-  SDL_Rect to;
-  to.h = g.dim.height;
-  to.w = g.dim.width;
-  to.x = g.pos.right;
-  to.y = g.pos.down;
-  SDL_RenderCopy(renderer, g.tex, nullptr, &to);
-  draw(g);
-}
+void drawGraphicLogoPositioned(const logo &g) { draw(g); }
 
-void drawGraphicPositioned(const graphicPositioned &g) {
-  SDL_Rect to;
-  to.h = g.dim.height;
-  to.w = g.dim.width;
-  to.x = g.pos.right;
-  to.y = g.pos.down;
-  SDL_RenderCopy(renderer, g.tex, nullptr, &to);
-  draw(g);
-}
+void drawGraphicPositioned(const graphicPositioned &g) { draw(g); }
 
 void advanceLevel() {
   if (game.currentLevel == game.data.levels.size()) {
@@ -440,46 +384,39 @@ void staticScene() {
     advanceLevel();
   struct levelData &lvl = game.data.levels[game.currentLevel];
   drawBackground(0);
-  SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
-      drawRectangle(p.pos + position(i * 40, 0), game.data.platform);
-  SDL_SetRenderTarget(renderer, laddersTex);
+      draw(p.pos + position(i * 40, 0), game.data.platform);
   for (const auto &l : lvl.ladders) {
     for (size_t i = 0; i < l.numOfStruts; ++i) {
       position a = l.pos + position(0, i * 12);
-      drawRectangle(a, game.data.ladder);
+      draw(a, game.data.ladder);
     }
     // drawLadderOutline(l);
   }
-  SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &c : lvl.chests)
-    drawRectangle(c.pos, game.data.chest);
+    draw(c.pos, game.data.chest);
   for (const auto &bso : lvl.barrelSources)
-    drawRectangle(bso.pos, game.data.barrelSource);
+    draw(bso.pos, game.data.barrelSource);
   for (const auto &bsi : lvl.barrelSinks)
-    drawRectangle(bsi.pos, game.data.barrelSinks);
+    draw(bsi.pos, game.data.barrelSinks);
   for (const auto &g : lvl.gems)
     if (!g.collected)
-      drawRectangle(g.pos, game.data.gems[g.type]);
+      draw(g.pos, game.data.gems[g.type]);
   for (const auto &m : lvl.miscellaneous)
-    drawGraphicLogoPositioned(m);
+    draw(m);
   for (const auto &b : lvl.barriers)
-    drawRectangle(b.pos, game.data.barrier);
+    draw(b.pos, game.data.barrier);
   for (const auto &f : lvl.fires)
     for (size_t i = 0; i < f.numOfSegments; ++i)
-      drawRectangle(f.pos + position(i * f.dim.width, 0), game.data.fire);
+      draw(f.pos + position(i * f.dim.width, 0), game.data.fire);
 }
 
 void clearRenderTargets() {
   color c(0, 0, 0, 0);
   SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
   SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, dynamicTex);
-  SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, composeTex);
   SDL_RenderClear(renderer);
@@ -521,12 +458,6 @@ void initVanishingRenderTarget() {
   SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
-void drawBackground(color c) {
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-  SDL_RenderDrawRect(renderer, &windowRect);
-}
-
 void drawOverlayText() {
   game.timeString = std::to_string(game.gameTime);
   game.scoreString = game.timeString + std::string(" ");
@@ -539,15 +470,13 @@ void drawOverlayText() {
 
   size_t yPos = 100;
   for (size_t i = 0; i < game.lifesLeft; ++i)
-    drawRectangle(position(yPos + i * 24, 1), game.data.aldoStatic);
+    draw(position(yPos + i * 24, 1), game.data.aldoStatic);
 }
 
 void composeAndRender() {
   renderRawImage();
   SDL_SetRenderTarget(renderer, nullptr);
   SDL_RenderCopy(renderer, composeTex, nullptr, &windowRect);
-  // SDL_RenderCopy(renderer, surfaceTex, nullptr, &windowRect);
-  // SDL_RenderCopy(renderer, laddersTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
   // SDL_RenderCopy(renderer, lineLayTex, nullptr, &windowRect);
 #if defined(DEBUG_DRAW)
@@ -1216,10 +1145,6 @@ int initSDL() {
 
   composeTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
-  surfaceTex =
-      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
-  laddersTex =
-      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   dynamicTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   lineLayTex =
@@ -1230,8 +1155,6 @@ int initSDL() {
 #endif
   clearVanishingRenderTarget();
   SDL_SetTextureBlendMode(composeTex, SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(surfaceTex, SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(laddersTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(lineLayTex, SDL_BLENDMODE_ADD);
 
@@ -1240,8 +1163,7 @@ int initSDL() {
   SDL_SetTextureColorMod(debugTex, 255, 255, 255);
   SDL_SetTextureAlphaMod(debugTex, 255);
 #endif
-  if (composeTex == NULL || dynamicTex == NULL || surfaceTex == NULL ||
-      laddersTex == NULL || lineLayTex == NULL
+  if (composeTex == NULL || dynamicTex == NULL || lineLayTex == NULL
 #if defined(DEBUG_DRAW)
       || debugTex == NULL
 #endif
@@ -1264,8 +1186,6 @@ int initSDL() {
 
 void sdlShutdown() {
   SDL_DestroyTexture(composeTex);
-  SDL_DestroyTexture(surfaceTex);
-  SDL_DestroyTexture(laddersTex);
   SDL_DestroyTexture(dynamicTex);
   SDL_DestroyTexture(lineLayTex);
 #if defined(DEBUG_DRAW)
@@ -1326,11 +1246,8 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
       renderIntroText();
       break;
     case GS_GAME:
-      if (game.levelRound == 0) // HACK to emulate the different color palettes
-                                // used between first and consecutive rounds
-        drawBackground(color(160, 160, 160, 255));
-      else
-        drawBackground(color(0, 0, 0, 255));
+      if (game.levelRound == 1)
+        switchForegroundBackgroundColor();
       staticScene();
       gameLoop();
       drawOverlayText();
@@ -1361,11 +1278,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
                                // dosbox and this implementations by measuring
                                // time to first ladder
     if (sleepTime > 0)
-#ifdef DEBUG_SLOWMOTION
-      usleep(80000);
-#else
       usleep(sleepTime);
-#endif
   }
   sdlShutdown();
   return 0;

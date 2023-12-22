@@ -451,3 +451,5 @@ struct game {
 
 int readAndExtractAldoFiles(const char *filename, struct gameData &target,
                             SDL_Renderer *renderer);
+
+void switchForegroundBackgroundColor();
