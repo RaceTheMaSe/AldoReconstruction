@@ -55,7 +55,9 @@ SDL_Texture *composeTex = nullptr; //
 std::array<std::array<uint8_t, height_>, width_> rawImage;
 void draw(const graphic &g, const position &pos) { g.rawImg; }
 
-void draw(const graphicPositioned &) {}
+void draw(const graphicPositioned &gp) {}
+
+void draw(const logo &l) {}
 
 #if defined(DEBUG_DRAW)
 SDL_Texture *debugTex = nullptr;
@@ -277,9 +279,10 @@ void drawRectangle(position pos, const graphic &g) {
   to.x = pos.right;
   to.y = pos.down;
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
+  draw(g, pos);
 }
 
-void drawLadder(const ladder &l) {
+void drawLadderOutline(const ladder &l) {
   SDL_Rect to;
   to.h = l.dim.height;
   to.w = l.dim.width;
@@ -295,6 +298,7 @@ void drawGraphicLogoPositioned(const logo &g) {
   to.x = g.pos.right;
   to.y = g.pos.down;
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
+  draw(g);
 }
 
 void drawGraphicPositioned(const graphicPositioned &g) {
@@ -304,6 +308,7 @@ void drawGraphicPositioned(const graphicPositioned &g) {
   to.x = g.pos.right;
   to.y = g.pos.down;
   SDL_RenderCopy(renderer, g.tex, nullptr, &to);
+  draw(g);
 }
 
 void drawBackground() {
@@ -388,7 +393,7 @@ void staticScene() {
       position a = l.pos + position(0, i * 12);
       drawRectangle(a, game.data.ladder);
     }
-    // drawLadder(l);
+    // drawLadderOutline(l);
   }
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &c : lvl.chests)
