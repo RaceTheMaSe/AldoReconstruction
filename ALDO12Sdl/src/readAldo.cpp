@@ -541,15 +541,13 @@ finalise:
 
 struct graphicPositioned
 readImageBarrels(FILE *image, long fileOffset, const char *filename,
-                 bool hasPositionInfo, int sizeX, int sizeY, int vgaDirectDraw,
-                 int aldoVersion, SDL_Renderer *renderer,
-                 std::vector<uint8_t> &raw) {
+                 bool hasPositionInfo, int sizeX, int sizeY, int aldoVersion,
+                 SDL_Renderer *renderer, std::vector<uint8_t> &raw) {
   // barrel anims - original uses the bit mask register of VGA, to either take
   // the previous value of the pipeline or the one encoded is ANDed with some
   // latch register ... have not found out whats in there, but palette zero
   // would be plausible
   struct graphicPositioned graphic;
-  int clrs = 0, palette = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     graphic.dim.height = sizeX;
@@ -569,7 +567,7 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
         uint8_t eightPixels;
         uint8_t palette = 0;
         fread(&eightPixels, 1, 1, image);
-        for (int i = 0; i < 8; ++i) // 8 pixels encoded
+        for (int i = 0; i < 8; ++i) // 8 pixels encoded per byte
         {
           size_t rawIndex = graphic.dim.width * l + c * 8 + i;
           if ((eightPixels >> (7 - i)) & 1) // black (palette index 0) or not
@@ -586,16 +584,13 @@ readImageBarrels(FILE *image, long fileOffset, const char *filename,
   return graphic;
 }
 
-struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
-                                       const char *filename,
-                                       bool hasPositionInfo, int sizeX,
-                                       int sizeY, int vgaDirectDraw,
-                                       int aldoVersion, SDL_Renderer *renderer,
-                                       std::vector<uint8_t> &raw) {
+struct graphicPositioned
+readImageAldo(FILE *image, long fileOffset, const char *filename,
+              bool hasPositionInfo, int sizeX, int sizeY, int aldoVersion,
+              SDL_Renderer *renderer, std::vector<uint8_t> &raw) {
   // aldo anims - original directly writes to vga memory planes 2
   // and 3 out of [0,3], read them both and derive the palette index
   struct graphicPositioned graphic;
-  int clrs = 0, palette = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     graphic.dim.height = sizeX;
@@ -644,11 +639,11 @@ struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
 
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
-                                   int sizeX, int sizeY, int vgaDirectDraw,
-                                   int aldoVersion, SDL_Renderer *renderer,
+                                   int sizeX, int sizeY, int aldoVersion,
+                                   SDL_Renderer *renderer,
                                    std::vector<uint8_t> &raw) {
   struct graphicPositioned graphic;
-  int clrs = 0, palette = 0;
+  int colors = 0, palette = 0;
   if (image) {
     fseek(image, fileOffset, SEEK_SET);
     // read and skip position info
@@ -672,18 +667,11 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
         fread(&graphic.dim.height, 1, 2, image);
       }
       fread(&graphic.dim.width, 1, 2, image); // multiple of 8
-      fread(&clrs, 1, 1, image);
-    } else { // aldo and barrel anims - direct write to vga memory planes 2
-             // and 3 out of [0,3] for aldo and plane 3 only for barrels
-      // barrels are foreground color so 0x00 as palette
-      graphic.dim.height = sizeX;
-      graphic.dim.width = sizeY;
-      clrs = 2;
+      fread(&colors, 1, 1, image);
     }
 
     // generate RGBA pixel format
-    graphic.dim.width *=
-        8; // * 8 for eight pixels per byte and color/palette channel
+    graphic.dim.width *= 8; // eight pixels per byte
 
     raw.resize(graphic.dim.width * graphic.dim.height);
 
@@ -692,15 +680,12 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
       rows[y] = std::vector<uint32_t>(graphic.dim.width);
 
     // convert image data into rgba rows
-    for (int c = 0; c < clrs; ++c) {
+    for (int c = 0; c < colors; ++c) {
       fread(&palette, 1, 1, image);
-      uint32_t rgb_color = colorPaletteToRgba(palette);
+      uint32_t rgbaColor = colorPaletteToRgba(palette);
       for (int l = 0; l < graphic.dim.height; ++l) {
         const auto &row = rows[l];
-        for (int p = 0; p < graphic.dim.width / 8;
-             ++p) // width * 8 because implicity its 1 bit per pixel for this
-                  // color channel
-        {
+        for (int p = 0; p < graphic.dim.width / 8; ++p) {
           png_byte eightPixels;
           fread(&eightPixels, 1, 1, image);
           for (size_t i = 0; i < 8; ++i) {
@@ -708,7 +693,7 @@ struct graphicPositioned readImage(FILE *image, long fileOffset,
             uint32_t *asRgba = (uint32_t *)&row[p * 8 + i];
             size_t rawIndex = graphic.dim.width * l + p * 8 + i;
             if (isColored) {
-              *asRgba |= rgb_color;
+              *asRgba |= rgbaColor;
               raw[rawIndex] = palette;
             } else
               raw[rawIndex] = -1;
@@ -800,7 +785,7 @@ void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
     fread(&lg.pos.down, 1, 2, binary);
     graphicAddr += 4;
     struct graphicPositioned res =
-        readImage(binary, graphicAddr, logoName.c_str(), false, 0, 0, 0,
+        readImage(binary, graphicAddr, logoName.c_str(), false, 0, 0,
                   aldoVersion, renderer, lg.rawImg);
     if (res.tex == nullptr) // FIXME: this is probably a source of error
     {

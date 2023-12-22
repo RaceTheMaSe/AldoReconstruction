@@ -153,22 +153,19 @@ struct color {
 
 struct graphicPositioned readImage(FILE *image, long fileOffset,
                                    const char *filename, bool hasPositionInfo,
-                                   int sizeX, int sizeY, int numColorsOverride,
-                                   int aldoVersion, SDL_Renderer *renderer,
+                                   int sizeX, int sizeY, int aldoVersion,
+                                   SDL_Renderer *renderer,
                                    std::vector<uint8_t> &raw);
 
 struct graphicPositioned
 readImageBarrels(FILE *image, long fileOffset, const char *filename,
-                 bool hasPositionInfo, int sizeX, int sizeY,
-                 int numColorsOverride, int aldoVersion, SDL_Renderer *renderer,
-                 std::vector<uint8_t> &raw);
+                 bool hasPositionInfo, int sizeX, int sizeY, int aldoVersion,
+                 SDL_Renderer *renderer, std::vector<uint8_t> &raw);
 
-struct graphicPositioned readImageAldo(FILE *image, long fileOffset,
-                                       const char *filename,
-                                       bool hasPositionInfo, int sizeX,
-                                       int sizeY, int numColorsOverride,
-                                       int aldoVersion, SDL_Renderer *renderer,
-                                       std::vector<uint8_t> &raw);
+struct graphicPositioned
+readImageAldo(FILE *image, long fileOffset, const char *filename,
+              bool hasPositionInfo, int sizeX, int sizeY, int aldoVersion,
+              SDL_Renderer *renderer, std::vector<uint8_t> &raw);
 
 extern uint8_t colorBackground;
 extern uint8_t colorForeground;
@@ -185,7 +182,7 @@ struct graphicPositioned {
     renderer = rend;
     struct graphicPositioned temp =
         readImage(binary, originalAddress, "tmp", true, dim.height, dim.width,
-                  0, 1, renderer, rawImg);
+                  1, renderer, rawImg);
     tex = temp.tex;
     pos = temp.pos;
     dim = temp.dim;
@@ -216,13 +213,13 @@ struct graphic {
     struct graphicPositioned temp;
     if (type == gt_regular)
       temp = readImage(binary, originalAddress, filename.c_str(), false,
-                       dim.height, dim.width, 0, 1, renderer, rawImg);
+                       dim.height, dim.width, 1, renderer, rawImg);
     else if (type == gt_aldo)
       temp = readImageAldo(binary, originalAddress, filename.c_str(), false,
-                           dim.height, dim.width, 0, 1, renderer, rawImg);
+                           dim.height, dim.width, 1, renderer, rawImg);
     else if (type == gt_barrel)
       temp = readImageBarrels(binary, originalAddress, filename.c_str(), false,
-                              dim.height, dim.width, 0, 1, renderer, rawImg);
+                              dim.height, dim.width, 1, renderer, rawImg);
 
     tex = temp.tex;
     dim = temp.dim;
