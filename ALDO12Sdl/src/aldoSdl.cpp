@@ -61,7 +61,9 @@ void draw(const graphic &g, const position &pos) {
       size_t currColumn = 0;
       for (size_t c = 0; c < rawImage[r].size(); ++c) {
         if (c >= pos.right && c < pos.right + g.dim.width) {
-          rawImage[r][c] = g.rawImg[currRow * g.dim.width + currColumn++];
+          uint8_t colorIndex = g.rawImg[currRow * g.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
         }
       }
       currRow++;
@@ -76,7 +78,9 @@ void draw(const graphicPositioned &gp) {
       size_t currColumn = 0;
       for (size_t c = 0; c < rawImage[r].size(); ++c) {
         if (c >= gp.pos.right && c < gp.pos.right + gp.dim.width) {
-          rawImage[r][c] = gp.rawImg[currRow * gp.dim.width + currColumn++];
+          uint8_t colorIndex = gp.rawImg[currRow * gp.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
         }
       }
       currRow++;
@@ -91,7 +95,9 @@ void draw(const logo &l) {
       size_t currColumn = 0;
       for (size_t c = 0; c < rawImage[r].size(); ++c) {
         if (c >= l.pos.right && c < l.pos.right + l.dim.width) {
-          rawImage[r][c] = l.rawImg[currRow * l.dim.width + currColumn++];
+          uint8_t colorIndex = l.rawImg[currRow * l.dim.width + currColumn++];
+          if (colorIndex != (uint8_t)-1)
+            rawImage[r][c] = colorIndex;
         }
       }
       currRow++;
@@ -110,7 +116,6 @@ void renderRawImage() {
   SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
   SDL_Texture *target = SDL_GetRenderTarget(renderer);
   SDL_SetRenderTarget(renderer, composeTex);
-  fprintf(stdout, "%i %i\n", rawImage.size(), rawImage[0].size());
   for (size_t r = 0; r < rawImage.size(); ++r) {
     for (size_t c = 0; c < rawImage[r].size(); ++c) {
       uint8_t color[4];
