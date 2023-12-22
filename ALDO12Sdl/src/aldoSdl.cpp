@@ -184,7 +184,6 @@ uint8_t getRelative(int right, int down) {
 
 uint8_t getFeet(int right, int down) {
   position p = game.aldo.pos + game.aldo.bottomCenter + position(right, down);
-  // debugDraw(p);
   return (readPixel(game.aldo.pos + game.aldo.bottomCenter +
                     position(right, down)) &
           staticOrLadder);
@@ -380,18 +379,6 @@ void drawGraphicPositioned(const graphicPositioned &g) {
   draw(g);
 }
 
-void drawBackground() {
-  uint8_t r, g, b, a;
-  uint8_t bg[4];
-  *(uint32_t *)bg = ega6bitTo32bitArgb(colorBackground);
-  drawBackground(colorBackground);
-  SDL_SetRenderTarget(renderer, composeTex);
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_SetRenderDrawColor(renderer, bg[0], bg[1], bg[2], bg[3]);
-  SDL_RenderFillRect(renderer, &windowRect);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
-}
-
 void advanceLevel() {
   if (game.currentLevel == game.data.levels.size()) {
     game.levelRound++;
@@ -452,7 +439,7 @@ void staticScene() {
       game.bRoundEnd) // retrigger gem rng
     advanceLevel();
   struct levelData &lvl = game.data.levels[game.currentLevel];
-  drawBackground();
+  drawBackground(0);
   SDL_SetRenderTarget(renderer, surfaceTex);
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
@@ -569,37 +556,7 @@ void composeAndRender() {
   SDL_RenderPresent(renderer);
 }
 
-// read from surface, ladder and vanishing platform texture and return those
-// encoded in bits 0 (surface,platforms) and 1 (ladder) - still not correct
-uint8_t
-readPixel(position pos) // FIXME: this is essential to get right ... Aldo relies
-                        // on reading the color channels that contains
-                        // collidable geometry - best would be to keep that
-                        // data in system memory and not read from gpu memory to
-                        // avoid the data transfer, that is very slow and not
-                        // playable without hardware acceleration
-{
-  SDL_Rect where;
-  where.x = pos.right;
-  where.y = pos.down;
-  where.h = 1;
-  where.w = 1;
-  uint32_t pixelSurface = 0, pixelLadder = 0, pixelVanishing = 0;
-  SDL_Texture *currRt = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, surfaceTex);
-  SDL_RenderReadPixels(renderer, &where, 0, &pixelSurface, 1);
-  SDL_SetRenderTarget(renderer, laddersTex);
-  SDL_RenderReadPixels(renderer, &where, 0, &pixelLadder, 1);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  SDL_RenderReadPixels(renderer, &where, 0, &pixelVanishing, 1);
-  SDL_SetRenderTarget(renderer, currRt);
-  uint8_t result = 0;
-  if ((pixelSurface & 0x0000FF00) || (pixelVanishing & 0x0000FF00))
-    result |= channelStatic;
-  if (pixelLadder & 0x000000FF || (pixelVanishing & 0x00FF00FF))
-    result |= channelLadder;
-  return result;
-}
+uint8_t readPixel(position pos) { return rawImage[pos.down][pos.right]; }
 
 void vanishLine() {
   const position pos = game.aldo.pos + game.aldo.bottomCenter + position(-1, 0);
@@ -706,7 +663,7 @@ void movementWalk() {
       game.aldo.state = JUMP_LEFT;
   } else {
     uint8_t rp = getFeet(-1, 0);
-    if (rp == ladderOrVanishing) // potentially vanishing lines
+    if (rp == staticOrLadder) // potentially vanishing lines
       vanishLine();
     else if (rp == 0 && getFeet(-3, 0) == 0 && getFeet(1, 0) == 0) {
       game.aldo.state = MS_FALL;
@@ -747,7 +704,6 @@ void movementJump() {
   }
   if (game.aldo.jumpTime != 30) {
     game.aldo.jumpTime++;
-    assert(game.aldo.jumpTime < game.data.jumpTrajectory.size());
     int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
     if (verticalChange != 0) {
       // negativ == up, positive == down
