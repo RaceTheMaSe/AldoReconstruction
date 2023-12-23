@@ -473,7 +473,7 @@ uint8_t readPixel(position pos) { return rawImage[pos.down][pos.right]; }
 void vanishLine() {
   const position pos = game.aldo.pos + game.aldo.bottomCenter + position(-1, 0);
   drawPixel(0, pos);
-  drawPixel(0, pos + position(0, -1));
+  drawPixel(0, pos + position(0, 1));
 }
 
 ///////////////////
@@ -1114,22 +1114,19 @@ int initSDL() {
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   dynamicTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
-  lineLayTex =
-      SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
 #if defined(DEBUG_DRAW)
   debugTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
 #endif
   SDL_SetTextureBlendMode(levelTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
-  SDL_SetTextureBlendMode(lineLayTex, SDL_BLENDMODE_ADD);
 
 #if defined(DEBUG_DRAW)
   SDL_SetTextureBlendMode(debugTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureColorMod(debugTex, 255, 255, 255);
   SDL_SetTextureAlphaMod(debugTex, 255);
 #endif
-  if (levelTex == NULL || dynamicTex == NULL || lineLayTex == NULL
+  if (levelTex == NULL || dynamicTex == NULL
 #if defined(DEBUG_DRAW)
       || debugTex == NULL
 #endif
@@ -1231,7 +1228,6 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
             game.aldo.pos.right, game.aldo.pos.down, game.aldo.state,
             *(uint8_t *)&game.input);
 #endif
-    SDL_SetRenderTarget(renderer, nullptr);
     composeAndRender();
 
     int32_t end = (int32_t)SDL_GetTicks();
