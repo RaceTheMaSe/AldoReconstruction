@@ -382,11 +382,13 @@ void advanceLevel() {
 }
 
 void staticScene() {
+  drawBackground(0);
   if (game.currentLevel != game.previousLevel ||
       game.bRoundEnd) // retrigger gem rng
     advanceLevel();
+  else
+    drawVanishingLines();
   struct levelData &lvl = game.data.levels[game.currentLevel];
-  drawBackground(0);
   for (const auto &p : lvl.platforms)
     for (size_t i = 0; i < p.numOfSegments; ++i)
       draw(p.pos + position(i * 40, 0), game.data.platform);
@@ -416,8 +418,7 @@ void staticScene() {
 }
 
 void clearRenderTargets() {
-  color c(0, 0, 0, 0);
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
+  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, dynamicTex);
   SDL_RenderClear(renderer);
@@ -1038,8 +1039,6 @@ graphic moveAldo() {
 }
 
 void gameLoop() {
-  game.tickTock = true; //! game.tickTock; // original does this to load balance
-  // if (game.tickTock)    // barrel movement in half the loops
   updateBarrels();
   // anim barrels moved after movement
   countDown();
@@ -1142,7 +1141,6 @@ int initSDL() {
   windowRect.h = height_;
   windowRect.w = width_;
 
-  // insane stuff
   srand(time(nullptr));
   if (fullscreen)
     SDL_RenderSetScale(renderer, 4.f, 4.f);
