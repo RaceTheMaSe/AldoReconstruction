@@ -2,11 +2,11 @@
 #include "readAldo.h"
 
 #define DEBUG_DRAW
-#define DEBUG_LOG
+// #define DEBUG_LOG
 
 #if defined(DEBUG_DRAW)
 extern SDL_Renderer *renderer;
-extern SDL_Texture *composeTex;
+extern SDL_Texture *levelTex;
 extern SDL_Texture *surfaceTex;
 extern SDL_Texture *laddersTex;
 extern SDL_Texture *dynamicTex;

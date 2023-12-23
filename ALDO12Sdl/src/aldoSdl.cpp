@@ -37,8 +37,7 @@ const int16_t fontSize = 12;
 SDL_Window *window = nullptr;
 SDL_Renderer *renderer = nullptr;
 SDL_Texture *dynamicTex = nullptr; // barrels, aldo
-SDL_Texture *lineLayTex = nullptr; // vanishing lines
-SDL_Texture *composeTex = nullptr; //
+SDL_Texture *levelTex = nullptr;   // static scene / vanishing lines
 // rawImage encodes the color palette in each pixel before it gets rendered
 // later in the process ... this is needed so readPixel works reliably
 std::array<std::array<uint8_t, width_>, height_> rawImage;
@@ -55,19 +54,19 @@ const char *font_path =
 bool isRunning = true;
 struct game game;
 int numOfKeys =
-    SDL_SCANCODE_NUMLOCKCLEAR; // SDL_NUM_SCANCODES; - should be enough
+    SDL_SCANCODE_NUMLOCKCLEAR; // SDL_NUM_SCANCODES - should be enough
 const Uint8 *keyboardState;
 bool inputActive = true;
 
 // prototypes
 uint8_t readPixel(position pos);
-void clearVanishingRenderTarget();
-void initVanishingRenderTarget();
+void drawVanishingLines();
 
 // helper functions
 bool odd(int v) { return v & 0x1; }
 bool even(int v) { return v & 0x2; }
 
+// color palette indices
 const uint8_t staticGeo = 0x1;
 const uint8_t ladderOrVanishing = 0x2;
 const uint8_t staticOrLadder = 0x3;
@@ -243,11 +242,16 @@ void drawBackground(uint8_t palette) {
       c = palette;
 }
 
+void drawPixel(uint8_t palette, const position &pos) {
+  if (pos.right < width_ && pos.down < height_)
+    rawImage[pos.down][pos.right] = palette;
+}
+
 void renderRawImage() {
   uint8_t r, g, b, a;
   SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
   SDL_Texture *target = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, composeTex);
+  SDL_SetRenderTarget(renderer, levelTex);
   for (size_t r = 0; r < rawImage.size(); ++r) {
     for (size_t c = 0; c < rawImage[r].size(); ++c) {
       uint8_t color[4];
@@ -345,8 +349,7 @@ void advanceLevel() {
       g.collected = false;
   }
   game.barrels.clear();
-  clearVanishingRenderTarget();
-  initVanishingRenderTarget();
+  drawVanishingLines();
   game.spawnMode = SM_IDLE;
   game.spawnDelay = 1;
 
@@ -371,7 +374,7 @@ void advanceLevel() {
 
   struct levelData &lvl = game.data.levels[game.currentLevel];
   for (auto &c : lvl.gems)
-    c.type = rand() % 4; // FIXME: rng
+    c.type = rand() % 4;
   game.aldo.pos = lvl.startPos;
   game.aldo.state = MS_WALK | MS_MOVE_RIGHT;
   game.aldo.jumpTime = -1;
@@ -418,7 +421,7 @@ void clearRenderTargets() {
   SDL_RenderClear(renderer);
   SDL_SetRenderTarget(renderer, dynamicTex);
   SDL_RenderClear(renderer);
-  SDL_SetRenderTarget(renderer, composeTex);
+  SDL_SetRenderTarget(renderer, levelTex);
   SDL_RenderClear(renderer);
 #if defined(DEBUG_DRAW)
   SDL_SetRenderTarget(renderer, debugTex);
@@ -426,36 +429,16 @@ void clearRenderTargets() {
 #endif
 }
 
-void clearVanishingRenderTarget() {
-  SDL_Texture *previousTex = SDL_GetRenderTarget(renderer);
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  color c(0, 0, 0, 0);
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  SDL_RenderClear(renderer);
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
-  SDL_SetRenderTarget(renderer, previousTex);
-}
-
-void initVanishingRenderTarget() {
-  uint8_t r, g, b, a;
-  SDL_GetRenderDrawColor(renderer, &r, &g, &b, &a);
-  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  SDL_RenderClear(renderer);
+void drawVanishingLines() {
   const auto &lvl = game.data.levels[game.currentLevel];
   for (const auto &ln : lvl.lines) {
-    color c = ln.color == 3 ? color(255, 0, 255, 255) : color(0, 255, 0, 255);
-    SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
     // FIXME: draw is not correct - there is something wrong with a few lines in
     // "Vanishing Alley"
     for (size_t i = 0; i < ln.width; ++i)
-      SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down);
+      drawPixel(ln.color, position(ln.pos.right + i, ln.pos.down));
     for (size_t i = 0; i < ln.width; ++i)
-      SDL_RenderDrawPoint(renderer, ln.pos.right + i, ln.pos.down + 1);
+      drawPixel(ln.color, position(ln.pos.right + i, ln.pos.down + 1));
   }
-  SDL_SetRenderDrawColor(renderer, r, g, b, a);
 }
 
 void drawOverlayText() {
@@ -476,9 +459,8 @@ void drawOverlayText() {
 void composeAndRender() {
   renderRawImage();
   SDL_SetRenderTarget(renderer, nullptr);
-  SDL_RenderCopy(renderer, composeTex, nullptr, &windowRect);
+  SDL_RenderCopy(renderer, levelTex, nullptr, &windowRect);
   SDL_RenderCopy(renderer, dynamicTex, nullptr, &windowRect);
-  // SDL_RenderCopy(renderer, lineLayTex, nullptr, &windowRect);
 #if defined(DEBUG_DRAW)
   SDL_RenderCopy(renderer, debugTex, nullptr, &windowRect);
 #endif
@@ -489,20 +471,8 @@ uint8_t readPixel(position pos) { return rawImage[pos.down][pos.right]; }
 
 void vanishLine() {
   const position pos = game.aldo.pos + game.aldo.bottomCenter + position(-1, 0);
-  color c;
-  SDL_Texture *currentRenderTarget = SDL_GetRenderTarget(renderer);
-  SDL_SetRenderTarget(renderer, lineLayTex);
-  SDL_GetRenderDrawColor(renderer, &c.r, &c.g, &c.b, &c.a);
-  SDL_SetRenderDrawColor(renderer, 0, 0, 0, 0);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down);
-  SDL_RenderDrawPoint(renderer, pos.right, pos.down + 1);
-  SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
-  // #if defined(DEBUG_DRAW)
-  //   SDL_SetRenderTarget(renderer, debugTex);
-  //   debugDraw(pos);
-  //   debugDraw(pos + position(0, 1));
-  // #endif
-  SDL_SetRenderTarget(renderer, currentRenderTarget);
+  drawPixel(0, pos);
+  drawPixel(0, pos + position(0, -1));
 }
 
 ///////////////////
@@ -588,7 +558,7 @@ void movementWalk() {
     game.aldo.jumpTime = -1;
     if (game.input.keyRight)
       game.aldo.state = JUMP_RIGHT;
-    else // biased to left as this also includes no input
+    else // prefer to orient left
       game.aldo.state = JUMP_LEFT;
   } else {
     uint8_t rp = getFeet(-1, 0);
@@ -634,8 +604,7 @@ void movementJump() {
   if (game.aldo.jumpTime != 30) {
     game.aldo.jumpTime++;
     int verticalChange = game.data.jumpTrajectory[game.aldo.jumpTime];
-    if (verticalChange != 0) {
-      // negativ == up, positive == down
+    if (verticalChange != 0) { // negativ == up, positive == down
       if (verticalChange <= 0) {
         // if hit ceiling, apply jump but start fall part in next loop
         int16_t currHeight = -verticalChange;
@@ -647,7 +616,7 @@ void movementJump() {
           currHeight--;
         } while (currHeight);
       }
-      // else if downwards trajectory AND sideways movement input -
+      // else if downwards trajectory AND sideways movement input
       else if ((game.aldo.state & MOVE_SIDEWAYS) == 0) {
         int16_t numLoops = verticalChange;
         int16_t currHeight = verticalChange;
@@ -700,30 +669,6 @@ void movementLadder() {
 // Collisions  //
 /////////////////
 
-bool collisionWithBarrels() {
-  const position &apos = game.aldo.pos;
-  for (const auto &b : game.barrels) {
-    if ((apos.down + 4 <= b.pos.down + (b.dim.height - b.off.down) &&
-         apos.down + 27 >= b.pos.down + b.off.down) &&
-        (apos.right + 14 <= b.pos.right + (b.dim.width + b.off.right) &&
-         apos.right + 24 >= b.pos.right + b.off.right))
-      return true;
-  }
-  return false;
-}
-
-bool collisionCheckChest() {
-  const struct aldo &a = game.aldo;
-  for (const auto &c : game.data.levels[game.currentLevel].chests) {
-    if (a.pos.right + a.chestOff.width >= c.pos.right &&
-        a.pos.right + a.chestOff.width <= c.pos.right + c.dim.width &&
-        a.pos.down + a.chestOff.height >= c.pos.down &&
-        a.pos.down + a.chestOff.height <= c.pos.down + c.dim.height)
-      return true;
-  }
-  return false;
-}
-
 bool collisionCheckGems() {
   const struct aldo &a = game.aldo;
   auto &gems = game.data.levels[game.currentLevel].gems;
@@ -744,7 +689,31 @@ bool collisionCheckGems() {
   return false;
 }
 
-bool collisionWithFire() {
+bool collisionCheckChest() {
+  const struct aldo &a = game.aldo;
+  for (const auto &c : game.data.levels[game.currentLevel].chests) {
+    if (a.pos.right + a.chestOff.width >= c.pos.right &&
+        a.pos.right + a.chestOff.width <= c.pos.right + c.dim.width &&
+        a.pos.down + a.chestOff.height >= c.pos.down &&
+        a.pos.down + a.chestOff.height <= c.pos.down + c.dim.height)
+      return true;
+  }
+  return false;
+}
+
+bool collisionCheckBarrels() {
+  const position &apos = game.aldo.pos;
+  for (const auto &b : game.barrels) {
+    if ((apos.down + 4 <= b.pos.down + (b.dim.height - b.off.down) &&
+         apos.down + 27 >= b.pos.down + b.off.down) &&
+        (apos.right + 14 <= b.pos.right + (b.dim.width + b.off.right) &&
+         apos.right + 24 >= b.pos.right + b.off.right))
+      return true;
+  }
+  return false;
+}
+
+bool collisionCheckFire() {
   const aldo &a = game.aldo;
   const auto &lvlIndex = game.currentLevel % game.data.levels.size();
   const auto &lvl = game.data.levels[lvlIndex];
@@ -771,7 +740,7 @@ void collisionChecks() {
     game.bRoundEnd = true;
     game.bGameOver = true;
   }
-  if (collisionWithBarrels() || collisionWithFire()) {
+  if (collisionCheckBarrels() || collisionCheckFire()) {
     game.bRoundEnd = true;
     game.lifesLeft--;
   }
@@ -1010,10 +979,9 @@ void drawAnims(const graphic &aldoAnim) {
 /////////////////
 
 void countDown() {
-  time_t timeSinceEpoch = time(nullptr);
-  if (timeSinceEpoch != game.lastTimeCheckSecond) // one second has passed
-  {
-    game.lastTimeCheckSecond = timeSinceEpoch;
+  time_t secsSinceEpoch = time(nullptr);
+  if (secsSinceEpoch != game.lastTimeCheckSecond) {
+    game.lastTimeCheckSecond = secsSinceEpoch;
     size_t time = --game.gameTime;
     if (time == 0) {
       game.bRoundEnd = true;
@@ -1047,7 +1015,7 @@ graphic moveAldo() {
     aldoAnim = animLadder();
   }
 
-  // sliding of a ledge
+  // sliding off a ledge
   if (aldo.state & (MS_WALK | MS_JUMP)) {
     // collision right
     if (getRelative(24, 25) == staticGeo || getRelative(25, 25) == staticGeo)
@@ -1124,8 +1092,8 @@ int initSDL() {
   Uint32 flags = SDL_WINDOW_OPENGL;
   if (fullscreen)
     flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-  int16_t windowWidth = width_ * (fullscreen ? 1 : 2);
-  int16_t windowHeight = height_ * (fullscreen ? 1 : 2);
+  const int16_t windowWidth = width_ * (fullscreen ? 1 : 2);
+  const int16_t windowHeight = height_ * (fullscreen ? 1 : 2);
   SDL_Rect wRect;
   SDL_GetDisplayBounds(0, &wRect);
   window = SDL_CreateWindow("ALDO with SDL",
@@ -1143,7 +1111,7 @@ int initSDL() {
     return -5;
   }
 
-  composeTex =
+  levelTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
   dynamicTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
@@ -1153,8 +1121,7 @@ int initSDL() {
   debugTex =
       SDL_CreateTexture(renderer, 0, SDL_TEXTUREACCESS_TARGET, width_, height_);
 #endif
-  clearVanishingRenderTarget();
-  SDL_SetTextureBlendMode(composeTex, SDL_BLENDMODE_ADD);
+  SDL_SetTextureBlendMode(levelTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(dynamicTex, SDL_BLENDMODE_ADD);
   SDL_SetTextureBlendMode(lineLayTex, SDL_BLENDMODE_ADD);
 
@@ -1163,7 +1130,7 @@ int initSDL() {
   SDL_SetTextureColorMod(debugTex, 255, 255, 255);
   SDL_SetTextureAlphaMod(debugTex, 255);
 #endif
-  if (composeTex == NULL || dynamicTex == NULL || lineLayTex == NULL
+  if (levelTex == NULL || dynamicTex == NULL || lineLayTex == NULL
 #if defined(DEBUG_DRAW)
       || debugTex == NULL
 #endif
@@ -1185,9 +1152,8 @@ int initSDL() {
 }
 
 void sdlShutdown() {
-  SDL_DestroyTexture(composeTex);
+  SDL_DestroyTexture(levelTex);
   SDL_DestroyTexture(dynamicTex);
-  SDL_DestroyTexture(lineLayTex);
 #if defined(DEBUG_DRAW)
   SDL_DestroyTexture(debugTex);
 #endif
@@ -1215,7 +1181,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
   // read num of barrels
   if (argc > 1 && strlen(argv[1]) == 1) {
     char numChar = *argv[1];
-    if (numChar >= '1' && numChar <= '7') // check range 1-7, default is 8
+    if (numChar >= '1' && numChar <= '7')
       MAX_NUMBER_OF_BARRELS = numChar & 0x0F;
     hasBarrelArg = true;
   }
@@ -1262,7 +1228,7 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
     default:
       break;
     }
-#ifdef DEBUG_LOG
+#if defined(DEBUG_LOG)
     fprintf(stdout, "Aldo Pos: %i,%i - State: 0x%X - Input: 0x%X\n",
             game.aldo.pos.right, game.aldo.pos.down, game.aldo.state,
             *(uint8_t *)&game.input);
@@ -1272,7 +1238,6 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
 
     int32_t end = (int32_t)SDL_GetTicks();
     int32_t frameTime = std::max(0, end - start);
-    // debug addition:
     int32_t sleepTime = std::max(
         0, 25000 - frameTime); // wait time roughly estimated by comparing
                                // dosbox and this implementations by measuring
