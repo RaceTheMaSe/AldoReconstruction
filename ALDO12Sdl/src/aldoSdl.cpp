@@ -1039,12 +1039,31 @@ graphic moveAldo() {
 }
 
 void gameLoop() {
-  updateBarrels();
-  // anim barrels moved after movement
-  countDown();
-  graphic aldoAnim = moveAldo();
-  drawAnims(aldoAnim);
-  collisionChecks();
+  while (!game.bRoundEnd) {
+    clearRenderTargets();
+    int32_t start = (int32_t)SDL_GetTicks(); // NOTE: overflow after ~24,5 days
+    processEvents();
+    processInput();
+    // core game loop
+    updateBarrels();
+    // anim barrels moved after movement
+    countDown();
+    graphic aldoAnim = moveAldo();
+    drawAnims(aldoAnim);
+    collisionChecks();
+    drawOverlayText();
+    // core game loop ends
+    composeAndRender();
+
+    int32_t end = (int32_t)SDL_GetTicks();
+    int32_t frameTime = std::max(0, end - start);
+    int32_t sleepTime = std::max(
+        0, 25000 - frameTime); // wait time roughly estimated by comparing
+                               // dosbox and this implementations by measuring
+                               // time to first ladder
+    if (sleepTime > 0)
+      usleep(sleepTime);
+  }
 }
 
 void checkGameRulesAndExitOrRestart() {
@@ -1211,7 +1230,6 @@ Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
         switchForegroundBackgroundColor();
       staticScene();
       gameLoop();
-      drawOverlayText();
       checkGameRulesAndExitOrRestart();
       break;
     case GS_OUTRO:
