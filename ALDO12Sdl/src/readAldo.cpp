@@ -24,7 +24,7 @@
 // - Aldo3: Transition from CityOfKong to TreasureTrap - special jump might be
 // used when entering due to key presses not being reset as well
 
-// Notes: Aldo3 binary is encrypted or whatever with a virtual machine, so this
+// Notes: Aldo3 binary is different with a virtual machine, so this
 // is not supported. If someone is interested, please try to find how this works
 // and how the code can be extracted - or is this a some "loader" / "compressor"
 // / "dos extender" / different compiler?
@@ -825,7 +825,7 @@ void readLevel(FILE *binary, struct levelData &lvl, int aldoVersion,
     fread(&f.pos.right, 1, 2, binary);
     lvl.fires.emplace_back(f);
   }
-  // vanishing platforms(straight lines)
+  // vanishing platforms (straight lines)
   fread(&nElements, 1, 1, binary);
   for (size_t i = 0; i < nElements; ++i) {
     line vp;
@@ -856,7 +856,7 @@ void readLevels(FILE *binary, long levelDataOffset, size_t aldoVersion,
   if (aldoVersion == 2) {
     levelPtr.resize(numOfLevels);
     linfo.levels.resize(numOfLevels + 2); // maze craze 3 variants
-    // maze craze: code at bb70 (0x1540 in assembly) gets called as init fct
+    // maze craze: code at bb70 (0x1540 in assembly) gets called as init function
     // guess2    : code at bbAC (0x158C in assembly) - init function seems to
     // only change color palette maybe or yet unciphered data further
     // redirection at 0x3B27 -> 0x3EC3 that loads code at 3b35 -> 3bc7 +

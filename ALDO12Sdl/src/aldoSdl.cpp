@@ -21,8 +21,8 @@
 #endif
 
 // code is based on the original but slightly changed to work with current plain
-// pixel data instead of the 16 bitplane color palettes of cga/ega/vga
-// modes in this version the static scene "setup" and game loop functions are
+// pixel data instead of the 16 bitplane color palettes of cga/ega/vga modes
+// in this version the static scene "setup" and game loop functions are
 // called every loop, so compared to the dos vga rendering this is more wasteful
 // on the system ressources, but has the advantage that things like vanishing
 // level geometry like the ladders when picking up gems that lay on top of it
@@ -397,7 +397,9 @@ void staticScene() {
       position a = l.pos + position(0, i * 12);
       draw(a, game.data.ladder);
     }
+#if defined(DEBUG_DRAW)
     // drawLadderOutline(l);
+#endif
   }
   for (const auto &c : lvl.chests)
     draw(c.pos, game.data.chest);
@@ -1182,7 +1184,7 @@ int main(int argc, char **argv) {
   if (argc < 2) {
     fprintf(stdout, "\
 A non working reinterpretation - loads resources from \"Aldo´s Adventures\" and \"Aldo Again\" binaries\n\n\
-Usage: AldoSDL [NumBarrels] Path-To-ALDO[2].exe\n\
+Usage: AldoSDL [NumBarrels] Path-To-ALDO(2).exe\n\
 [] is an optional argument\n\n\
 Example: \"AldoSDL ALDO.EXE\" (in same dir)\n\
 Example: \"AldoSDL 4 C:\\DosGames\\ALDO2.EXE\"\n\n");
