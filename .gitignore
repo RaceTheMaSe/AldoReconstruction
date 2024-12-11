@@ -1,7 +1,5 @@
+.cache
 *.msi
 ALDO12Sdl/build*/
 ALDO12Sdl/AldoExtract/
-ALDO12Sdl/.vs/
-ALDO12Sdl/thirdparty
 *.png
-*.idx
