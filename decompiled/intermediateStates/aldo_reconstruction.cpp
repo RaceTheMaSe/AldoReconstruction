@@ -513,7 +513,7 @@ void gameLoop(struct game *ds) {
           else {
             uint8_t rp = readPixel(b.pos + position(9, BARREL_HEIGHT)) & 0x3;
             if (rp != 1 ||
-                rp != 3) // 2 seems to be the layer of solids probabky
+                rp != 3) // 2 seems to be the layer of solids probably
             {
               uint8_t rp2 == readPixel(b.pos + position(11, BARREL_HEIGHT)) &
                   0x3;
