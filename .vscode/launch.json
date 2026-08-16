@@ -4,32 +4,10 @@
     {
       "type": "lldb",
       "request": "launch",
-      "name": "Aldo",
-      "program": "${workspaceFolder}/ALDO12Sdl/build/AldoExtract",
-      "args": [
-        "/media/max/Daten/Spiele/Alte/ALDO/ALDO.EXE"
-      ],
-      "cwd": "${workspaceFolder}/tmp",
-      "preLaunchTask": "makeProject",
-    },
-    {
-      "type": "lldb",
-      "request": "launch",
-      "name": "Aldo 2",
-      "program": "${workspaceFolder}/ALDO12Sdl/build/AldoExtract",
-      "args": [
-        "/media/max/Daten/Spiele/Alte/ALDO2/ALDO2.EXE"
-      ],
-      "cwd": "${workspaceFolder}/tmp",
-      "preLaunchTask": "makeProject",
-    },
-    {
-      "type": "lldb",
-      "request": "launch",
       "name": "Aldo SDL",
       "program": "${workspaceFolder}/ALDO12Sdl/build/AldoSDL",
       "args": [
-        "/media/max/Daten/Spiele/Alte/ALDO/ALDO.EXE"
+        "<path-to-aldo>/ALDO.EXE"
       ],
       "cwd": "${workspaceFolder}/tmp",
       "preLaunchTask": "makeProjectSdl",
@@ -40,7 +18,7 @@
       "name": "Aldo2 SDL",
       "program": "${workspaceFolder}/ALDO12Sdl/build/AldoSDL",
       "args": [
-        "/media/max/Daten/Spiele/Alte/ALDO2/ALDO2.EXE"
+        "<path-to-aldo2>/ALDO2.EXE"
       ],
       "cwd": "${workspaceFolder}/tmp",
       "preLaunchTask": "makeProjectSdl",
